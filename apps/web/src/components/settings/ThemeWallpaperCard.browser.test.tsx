@@ -4,12 +4,14 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
 import {
+  ILLUSTRATED_WALLPAPER_STORAGE_KEY,
   PHOTO_WALLPAPER_STORAGE_KEY,
-  startPhotoWallpaperPreference,
+  startWallpaperPreferences,
 } from "../../photoWallpaperPreference";
-import { getThemeDefinition } from "../../themePalette";
+import { applyThemePalette, getThemeDefinition } from "../../themePalette";
 import { ThemeWallpaperCard } from "./ThemeWallpaperCard";
 import { getThemeArtwork } from "./themeGallery";
+import { ThemeLibrary } from "./ThemeSettings";
 
 it("compares wallpapers in the same view and applies the wallpaper currently previewed", async () => {
   const gallery = ["scode-aquarium", "scode-turtle-lagoon"].map((id) => ({
@@ -73,7 +75,7 @@ it("tries photo intensity in the sample chat and saves it only on request", asyn
     artwork: getThemeArtwork(id)!,
   }));
   const root = document.documentElement;
-  const stopPreference = startPhotoWallpaperPreference(root);
+  const stopPreference = startWallpaperPreferences(root);
   const applyTheme = vi.fn(() => true);
 
   try {
@@ -143,5 +145,107 @@ it("tries photo intensity in the sample chat and saves it only on request", asyn
     stopPreference();
     window.localStorage.removeItem(PHOTO_WALLPAPER_STORAGE_KEY);
     delete root.dataset.scodePhotoWallpaper;
+    delete root.dataset.scodeIllustratedWallpaper;
   }
+});
+
+it("previews illustrated wallpaper intensity and applies it to the workspace independently of photos", async () => {
+  const entry = {
+    theme: getThemeDefinition("scode-aquarium")!,
+    artwork: getThemeArtwork("scode-aquarium")!,
+  };
+  const root = document.documentElement;
+  const originalTheme = root.dataset.themeId;
+  const stopPreference = startWallpaperPreferences(root);
+  try {
+    await using screen = await render(
+      <>
+        <div data-scode-workspace="">
+          <div data-scode-wallpaper="thread" />
+        </div>
+        <ThemeWallpaperCard
+          activeModes={[]}
+          entry={entry}
+          favorite={{ active: false, toggle() {} }}
+          gallery={[entry]}
+          initialAppearance="dark"
+          onDuplicate={() => {}}
+          onUse={() => false}
+          onUseMode={() => false}
+        />
+      </>,
+    );
+    applyThemePalette(entry.theme.id, "dark");
+    const workspace = screen.container.querySelector("[data-scode-workspace]")!;
+    const workspaceBackdrop = () => getComputedStyle(workspace, "::before");
+    const previewBackdrop = () => {
+      const element = document.querySelector("[data-scode-illustration-chat-preview]")!;
+      return getComputedStyle(element, "::before").backgroundImage;
+    };
+    await page.getByRole("button", { name: "Preview Scode Akvaryum" }).click();
+    const dialog = page.getByRole("dialog");
+    const select = dialog.getByRole("combobox", { name: "Preview intensity" });
+    await dialog.getByRole("button", { name: "Chat", exact: true }).click();
+    const standardPreview = previewBackdrop();
+    expect(standardPreview).toContain("aquarium");
+    const standardWorkspace = workspaceBackdrop().backgroundImage;
+    expect(standardWorkspace).toContain("aquarium");
+
+    await select.click();
+    await page.getByRole("option", { name: "Vivid", exact: true }).click();
+    await expect.poll(previewBackdrop).not.toBe(standardPreview);
+    expect(workspaceBackdrop().backgroundImage).toBe(standardWorkspace);
+    expect(window.localStorage.getItem(ILLUSTRATED_WALLPAPER_STORAGE_KEY)).toBeNull();
+
+    await dialog.getByRole("button", { name: "Save on this device" }).click();
+    await expect.poll(() => workspaceBackdrop().backgroundImage).not.toBe(standardWorkspace);
+    expect(root.dataset.scodeIllustratedWallpaper).toBe("vivid");
+    expect(root.dataset.scodePhotoWallpaper).toBe("standard");
+
+    await select.click();
+    await page.getByRole("option", { name: "Off", exact: true }).click();
+    await dialog.getByRole("button", { name: "Save on this device" }).click();
+    await expect.poll(() => workspaceBackdrop().content).toBe("none");
+    expect(root.dataset.scodePhotoWallpaper).toBe("standard");
+  } finally {
+    stopPreference();
+    window.localStorage.removeItem(ILLUSTRATED_WALLPAPER_STORAGE_KEY);
+    delete root.dataset.scodePhotoWallpaper;
+    delete root.dataset.scodeIllustratedWallpaper;
+    applyThemePalette(originalTheme ?? "system");
+  }
+});
+
+it("finds animated and still pixel art without counting the same theme twice", async () => {
+  await using screen = await render(
+    <ThemeLibrary
+      appearanceMode="dark"
+      customThemes={[]}
+      initialAppearance="dark"
+      isImportOpen={false}
+      onImportOpenChange={() => {}}
+      refreshTheme={() => {}}
+      setAppearanceMode={() => true}
+      setTheme={() => true}
+      setThemeHalf={() => true}
+      theme="dark"
+      themeHalves={null}
+    />,
+    { locale: "tr" },
+  );
+  const cafe = screen.getByRole("button", { name: "Scode Piksel Kafe temasını önizle" });
+  await screen.getByRole("button", { name: "Piksel sanatı", exact: true }).click();
+  await expect.element(cafe).toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Scode Orman Yolu temasını önizle" }))
+    .toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Scode Akvaryum temasını önizle" }))
+    .not.toBeInTheDocument();
+
+  await screen.getByRole("searchbox", { name: "Tema ara" }).fill("piksel kafe");
+  await expect.element(screen.getByText("1 tema bulundu", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "Tüm temalar", exact: true }).click();
+  await expect.element(screen.getByText("1 tema bulundu", { exact: true })).toBeVisible();
+  await expect.element(cafe).toBeInTheDocument();
 });

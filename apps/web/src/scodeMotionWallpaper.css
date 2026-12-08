@@ -109,6 +109,39 @@
   --scode-wallpaper-focus: 64% 60%;
 }
 
+:is(html[data-theme-id="scode-pixel-den"], [data-scode-motion-preview="scode-pixel-den"]) {
+  --scode-motion-still: url("/themes/motion/pixel-den-still.webp");
+  --scode-motion-scene: url("/themes/motion/pixel-den.svg");
+  --scode-wallpaper-focus: 81% 64%;
+}
+
+:is(html[data-theme-id="scode-pixel-cafe"], [data-scode-motion-preview="scode-pixel-cafe"]) {
+  --scode-motion-still: url("/themes/motion/pixel-cafe-still.webp");
+  --scode-motion-scene: url("/themes/motion/pixel-cafe.svg");
+  --scode-wallpaper-focus: 49% 69%;
+}
+
+:is(html[data-theme-id="scode-firefly-night"], [data-scode-motion-preview="scode-firefly-night"]) {
+  --scode-motion-still: url("/themes/motion/firefly-night-still.webp");
+  --scode-motion-scene: url("/themes/motion/firefly-night.svg");
+  --scode-wallpaper-focus: 50% 73%;
+}
+
+:is(
+  html[data-theme-id="scode-sunny-greenhouse"],
+  [data-scode-motion-preview="scode-sunny-greenhouse"]
+) {
+  --scode-motion-still: url("/themes/motion/sunny-greenhouse-still.webp");
+  --scode-motion-scene: url("/themes/motion/sunny-greenhouse.svg");
+  --scode-wallpaper-focus: 56% 64%;
+}
+
+:is(html[data-theme-id="scode-ink-wave"], [data-scode-motion-preview="scode-ink-wave"]) {
+  --scode-motion-still: url("/themes/motion/ink-wave-still.webp");
+  --scode-motion-scene: url("/themes/motion/ink-wave.svg");
+  --scode-wallpaper-focus: 87% 53%;
+}
+
 :is(html[data-theme-id="scode-morning-light"], [data-scode-motion-preview="scode-morning-light"]) {
   --scode-motion-still: url("/themes/motion/morning-light-still.webp");
   --scode-motion-scene: url("/themes/motion/morning-light.svg");
@@ -178,6 +211,70 @@ html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wal
   --scode-scene-still-override: var(--scode-motion-still);
 }
 
+[data-scode-illustrated-wallpaper] {
+  --scode-illustration-opacity: 1;
+  --scode-illustration-strength: 1;
+  --scode-illustration-preview-display: block;
+}
+
+[data-scode-illustrated-wallpaper="hidden"] {
+  --scode-illustration-preview-display: none;
+}
+
+[data-scode-illustrated-wallpaper="subtle"] {
+  --scode-illustration-opacity: 0.52;
+}
+
+[data-scode-illustrated-wallpaper="vivid"] {
+  --scode-illustration-strength: 0.46;
+}
+
+:is([data-scode-workspace], [data-scode-illustration-chat-preview]) {
+  --scode-illustration-shade:
+    radial-gradient(
+      ellipse at 56% 50%,
+      color-mix(
+          in srgb,
+          var(--scode-wallpaper-ink)
+            calc(var(--scode-wallpaper-center) * var(--scode-illustration-strength, 1)),
+          transparent
+        )
+        14%,
+      transparent 77%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(
+        in srgb,
+        var(--scode-wallpaper-ink)
+          calc(var(--scode-wallpaper-edge) * var(--scode-illustration-strength, 1)),
+        transparent
+      ),
+      transparent 37%,
+      transparent 62%,
+      color-mix(
+        in srgb,
+        var(--scode-wallpaper-ink)
+          calc(var(--scode-wallpaper-bottom) * var(--scode-illustration-strength, 1)),
+        transparent
+      )
+    ),
+    linear-gradient(
+      color-mix(
+        in srgb,
+        var(--scode-wallpaper-ink)
+          calc(var(--scode-wallpaper-edge) * var(--scode-illustration-strength, 1)),
+        transparent
+      ),
+      color-mix(
+        in srgb,
+        var(--scode-wallpaper-ink)
+          calc(var(--scode-wallpaper-edge) * var(--scode-illustration-strength, 1)),
+        transparent
+      )
+    );
+}
+
 :is([data-scode-motion-preview], [data-scode-pixel-preview]) {
   --scode-motion-still: initial;
   --scode-motion-scene: initial;
@@ -233,6 +330,27 @@ html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wal
   opacity: 0.92;
 }
 
+[data-scode-illustration-chat-preview] {
+  --scode-wallpaper-ink: var(--scode-motion-preview-canvas, var(--scode-pixel-preview-canvas));
+  --scode-wallpaper-edge: 28%;
+  --scode-wallpaper-center: 74%;
+  --scode-wallpaper-bottom: 68%;
+  display: var(--scode-illustration-preview-display, block);
+  opacity: var(--scode-illustration-opacity, 1);
+
+  &[data-scode-illustration-chat-preview="light"] {
+    --scode-wallpaper-edge: 65%;
+    --scode-wallpaper-center: 90%;
+    --scode-wallpaper-bottom: 87%;
+  }
+
+  &::before {
+    background:
+      var(--scode-illustration-shade),
+      var(--scode-preview-art) var(--scode-wallpaper-focus) / cover no-repeat;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-scode-motion-wallpaper="paused"]) [data-scode-motion-preview-dialog][data-open] {
     & [data-scode-motion-preview-kind="scene"] {
@@ -246,7 +364,9 @@ html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wal
   }
 }
 
-html:not([data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"])):is(
+html:not([data-scode-illustrated-wallpaper="hidden"]):not(
+    [data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"])
+  ):is(
     [data-theme-id="scode-ascii-signal"],
     [data-theme-id="scode-dot-matrix"],
     [data-theme-id="scode-dither"],
@@ -261,6 +381,11 @@ html:not([data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"])
     [data-theme-id="scode-earthrise"],
     [data-theme-id="scode-capybara-onsen"],
     [data-theme-id="scode-pixel-shrine"],
+    [data-theme-id="scode-pixel-den"],
+    [data-theme-id="scode-pixel-cafe"],
+    [data-theme-id="scode-firefly-night"],
+    [data-theme-id="scode-sunny-greenhouse"],
+    [data-theme-id="scode-ink-wave"],
     [data-theme-id="scode-morning-light"],
     [data-theme-id="scode-fireside"],
     [data-theme-id="scode-northern-lights"],
@@ -316,24 +441,9 @@ html:not([data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"])
     position: absolute;
     inset: 0;
     z-index: -2;
+    opacity: var(--scode-illustration-opacity, 1);
     background:
-      radial-gradient(
-        ellipse at 56% 50%,
-        color-mix(in srgb, var(--scode-wallpaper-ink) var(--scode-wallpaper-center), transparent)
-          14%,
-        transparent 77%
-      ),
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--scode-wallpaper-ink) var(--scode-wallpaper-edge), transparent),
-        transparent 37%,
-        transparent 62%,
-        color-mix(in srgb, var(--scode-wallpaper-ink) var(--scode-wallpaper-bottom), transparent)
-      ),
-      linear-gradient(
-        color-mix(in srgb, var(--scode-wallpaper-ink) var(--scode-wallpaper-edge), transparent),
-        color-mix(in srgb, var(--scode-wallpaper-ink) var(--scode-wallpaper-edge), transparent)
-      ),
+      var(--scode-illustration-shade),
       var(--scode-workspace-art) var(--scode-wallpaper-focus, center) / cover no-repeat,
       var(--scode-wallpaper-ink);
   }
@@ -349,7 +459,7 @@ html:not([data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"])
     aspect-ratio: 1;
     background-color: color-mix(in oklab, var(--foreground) 77%, var(--primary));
     mask: var(--scode-wallpaper-logo, none) center / contain no-repeat;
-    opacity: var(--scode-wallpaper-logo-opacity);
+    opacity: calc(var(--scode-wallpaper-logo-opacity) * var(--scode-illustration-opacity, 1));
 
     @media (prefers-reduced-motion: no-preference) {
       animation: scode-wallpaper-logo var(--scode-logo-motion) ease-in-out infinite;

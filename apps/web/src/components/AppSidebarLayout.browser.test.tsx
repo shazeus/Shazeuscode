@@ -4,8 +4,15 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import "~/index.css";
 
 import { render } from "../../test/render";
-import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
-import { __setClientSettingsForTests } from "../hooks/useSettings";
+import { applyThemePalette } from "../themePalette";
+import { THREAD_SIDEBAR_WIDTH_STORAGE_KEY } from "./threadSidebarWidth";
+import {
+  SidebarFooter,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "./ui/sidebar";
 
 vi.mock(import("../state/server"), async (original) => {
   const actual = await original();
@@ -98,4 +105,56 @@ describe("sidebar toggle shortcut", () => {
       document.documentElement.style.fontSize = previousFontSize;
     }
   });
+});
+
+it("keeps the illustrated workspace crop fixed when a wide sidebar closes and opens", async () => {
+  await page.viewport(1280, 800);
+  const root = document.documentElement;
+  const originalTheme = root.dataset.themeId;
+  const sidebarOpen = "chat_thread_sidebar_open";
+  window.localStorage.setItem(sidebarOpen, "true");
+  window.localStorage.setItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, "480");
+  try {
+    await using screen = await render(
+      <AppSidebarLayout>
+        <SidebarInset>
+          <div data-chat-header="">Project</div>
+          <div data-scode-wallpaper="draft" />
+        </SidebarInset>
+      </AppSidebarLayout>,
+    );
+    applyThemePalette("scode-pixel-cafe", "dark");
+    const workspace = screen.container.querySelector("[data-scode-workspace]")!;
+    const sidebarGap = screen.container.querySelector('[data-slot="sidebar-gap"]')!;
+    const header = screen.container.querySelector("[data-chat-header]")!;
+    const backdrop = () => {
+      const style = getComputedStyle(workspace, "::before");
+      const { x, y, width, height } = workspace.getBoundingClientRect();
+      return {
+        image: style.backgroundImage,
+        position: style.backgroundPosition,
+        x,
+        y,
+        width,
+        height,
+      };
+    };
+    await expect.poll(() => sidebarGap.getBoundingClientRect().width).toBe(480);
+    const openBackdrop = backdrop();
+    expect(openBackdrop.image).toContain("pixel-cafe");
+    expect(getComputedStyle(header, "::before").backdropFilter).toBe("blur(8px)");
+
+    const toggle = screen.getByRole("button", { name: "Toggle main sidebar" });
+    await toggle.click();
+    await expect.poll(() => sidebarGap.getBoundingClientRect().width).toBe(0);
+    expect(backdrop()).toEqual(openBackdrop);
+
+    await toggle.click();
+    await expect.poll(() => sidebarGap.getBoundingClientRect().width).toBe(480);
+    expect(backdrop()).toEqual(openBackdrop);
+  } finally {
+    window.localStorage.removeItem(sidebarOpen);
+    window.localStorage.removeItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY);
+    applyThemePalette(originalTheme ?? "system");
+  }
 });

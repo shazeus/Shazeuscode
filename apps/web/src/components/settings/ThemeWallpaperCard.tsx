@@ -33,7 +33,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { PhotoWallpaperPreviewSetting } from "./PhotoWallpaperSetting";
+import { WallpaperPreviewSetting } from "./PhotoWallpaperSetting";
 import { ThemeFavoriteButton } from "./ThemeFavoriteButton";
 import { ThemeWallpaperArtwork } from "./ThemeWireframe";
 import { getThemeGalleryCopy, type ThemeArtwork } from "./themeGallery";
@@ -159,9 +159,7 @@ export function ThemeWallpaperCard({
   const [appearance, setAppearance] = useState(initialAppearance);
   const [view, setView] = useState<(typeof previewViews)[number]["id"]>("wallpaper");
   const [previewThemeId, setPreviewThemeId] = useState(theme.id);
-  const [photoIntensityTrial, setPhotoIntensityTrial] = useState<PhotoWallpaperPreference | null>(
-    null,
-  );
+  const [intensityTrial, setIntensityTrial] = useState<PhotoWallpaperPreference | null>(null);
   const firstPreviewControl = useRef<HTMLButtonElement>(null);
   const previewIndex = gallery.findIndex(({ theme }) => theme.id === previewThemeId);
   const { artwork: previewArtwork, theme: previewTheme } = gallery[previewIndex] ?? entry;
@@ -169,11 +167,15 @@ export function ThemeWallpaperCard({
   const thumbnailColors = getThemeColorsForMode(theme, initialAppearance) ?? theme.colors;
   const modeLabels = { light: gt`Light`, dark: gt`Dark` };
   const animated = previewArtwork.kind === "motion" || previewArtwork.kind === "logo";
-  const photoChatPreview = previewArtwork.kind === "photo" && view === "workspace";
+  const intensityKind = previewArtwork.kind === "photo" ? "photo" : "illustrated";
   const canBrowse = gallery.length > 1;
   const movePreview = (step: -1 | 1) => {
     const nextIndex = (Math.max(0, previewIndex) + step + gallery.length) % gallery.length;
-    setPreviewThemeId(gallery[nextIndex]!.theme.id);
+    const next = gallery[nextIndex]!;
+    if ((next.artwork.kind === "photo") !== (intensityKind === "photo")) {
+      setIntensityTrial(null);
+    }
+    setPreviewThemeId(next.theme.id);
   };
   const handlePreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
@@ -203,7 +205,7 @@ export function ThemeWallpaperCard({
           setAppearance(initialAppearance);
           setView("wallpaper");
           setPreviewThemeId(theme.id);
-          setPhotoIntensityTrial(null);
+          setIntensityTrial(null);
         }
         setOpen(nextOpen);
       }}
@@ -362,17 +364,25 @@ export function ThemeWallpaperCard({
               })}
             </div>
           </div>
-          {photoChatPreview ? (
-            <PhotoWallpaperPreviewSetting
-              trial={photoIntensityTrial}
-              onTrialChange={setPhotoIntensityTrial}
+          {view === "workspace" ? (
+            <WallpaperPreviewSetting
+              kind={intensityKind}
+              trial={intensityTrial}
+              onTrialChange={setIntensityTrial}
             />
           ) : null}
           <div
             aria-hidden
             className="relative isolate aspect-[4/3] min-h-48 w-full overflow-hidden rounded-lg border border-border/70 sm:aspect-video sm:max-h-[max(14rem,55dvh)]"
             data-scode-photo-wallpaper={
-              photoChatPreview ? (photoIntensityTrial ?? undefined) : undefined
+              view === "workspace" && intensityKind === "photo"
+                ? (intensityTrial ?? undefined)
+                : undefined
+            }
+            data-scode-illustrated-wallpaper={
+              view === "workspace" && intensityKind === "illustrated"
+                ? (intensityTrial ?? undefined)
+                : undefined
             }
             data-theme-library-card={previewArtwork.id}
             style={{ backgroundColor: colors.canvas }}

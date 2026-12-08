@@ -15,6 +15,7 @@ import {
 } from "../../localWallpaper";
 import {
   DEFAULT_PHOTO_WALLPAPER,
+  ILLUSTRATED_WALLPAPER_STORAGE_KEY,
   PHOTO_WALLPAPER_LEVELS,
   PHOTO_WALLPAPER_STORAGE_KEY,
   PhotoWallpaperPreference,
@@ -23,9 +24,9 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Button } from "../ui/button";
 import { getThemeGalleryCopy } from "./themeGallery";
 
-function usePhotoWallpaperPreference() {
+function useWallpaperPreference(kind: "photo" | "illustrated") {
   return useLocalStorage(
-    PHOTO_WALLPAPER_STORAGE_KEY,
+    kind === "photo" ? PHOTO_WALLPAPER_STORAGE_KEY : ILLUSTRATED_WALLPAPER_STORAGE_KEY,
     DEFAULT_PHOTO_WALLPAPER,
     PhotoWallpaperPreference,
   );
@@ -70,7 +71,7 @@ export function PhotoWallpaperSetting() {
   const copy = getThemeGalleryCopy(useLocale());
   const labelId = useId();
   const descriptionId = useId();
-  const [preference, setPreference] = usePhotoWallpaperPreference();
+  const [preference, setPreference] = useWallpaperPreference("photo");
 
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/60 px-3 py-2.5">
@@ -105,7 +106,7 @@ export function LocalWallpaperSetting() {
     getLocalWallpaperSnapshot,
     getLocalWallpaperSnapshot,
   );
-  const [preference, setPreference] = usePhotoWallpaperPreference();
+  const [preference, setPreference] = useWallpaperPreference("photo");
   const available = status === "ready";
 
   return (
@@ -311,17 +312,19 @@ function LocalWallpaperCrop({
   );
 }
 
-export function PhotoWallpaperPreviewSetting({
+export function WallpaperPreviewSetting({
+  kind,
   trial,
   onTrialChange,
 }: {
+  kind: "photo" | "illustrated";
   trial: PhotoWallpaperPreference | null;
   onTrialChange: (preference: PhotoWallpaperPreference | null) => void;
 }) {
   const copy = getThemeGalleryCopy(useLocale());
   const labelId = useId();
   const selectTrigger = useRef<HTMLButtonElement>(null);
-  const [savedPreference, setSavedPreference] = usePhotoWallpaperPreference();
+  const [savedPreference, setSavedPreference] = useWallpaperPreference(kind);
   const preference = trial ?? savedPreference;
 
   return (

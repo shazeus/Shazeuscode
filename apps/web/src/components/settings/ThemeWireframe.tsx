@@ -44,6 +44,7 @@ export function ThemeWallpaperArtwork({
     <span
       aria-hidden
       className="absolute inset-0"
+      data-scode-illustration-chat-preview={presentation === "workspace" ? appearance : undefined}
       data-scode-motion-preview={pixelArt ? undefined : artwork.id}
       data-scode-motion-preview-kind={
         pixelArt ? undefined : artwork.kind === "logo" ? "logo" : "scene"

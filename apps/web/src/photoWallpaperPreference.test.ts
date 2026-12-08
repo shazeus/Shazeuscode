@@ -8,9 +8,10 @@ import {
 } from "./motionWallpaperPreference";
 import {
   DEFAULT_PHOTO_WALLPAPER,
+  ILLUSTRATED_WALLPAPER_STORAGE_KEY,
   PHOTO_WALLPAPER_STORAGE_KEY,
   PhotoWallpaperPreference,
-  startPhotoWallpaperPreference,
+  startWallpaperPreferences,
 } from "./photoWallpaperPreference";
 
 afterEach(() => {
@@ -36,7 +37,7 @@ function stubStorage() {
 it("starts at standard and restores a persisted photo setting before the first render", () => {
   const { storedValues } = stubStorage();
   const firstDocument = { dataset: {} as DOMStringMap };
-  const stop = startPhotoWallpaperPreference(firstDocument);
+  const stop = startWallpaperPreferences(firstDocument);
   expect(firstDocument.dataset.scodePhotoWallpaper).toBe("standard");
 
   writeLocalStorageValue(
@@ -50,7 +51,7 @@ it("starts at standard and restores a persisted photo setting before the first r
   stop();
 
   const nextDocument = { dataset: {} as DOMStringMap };
-  const stopNext = startPhotoWallpaperPreference(nextDocument);
+  const stopNext = startWallpaperPreferences(nextDocument);
   expect(nextDocument.dataset.scodePhotoWallpaper).toBe("vivid");
   stopNext();
 });
@@ -58,13 +59,21 @@ it("starts at standard and restores a persisted photo setting before the first r
 it("responds to cross-tab changes and falls back to standard for invalid settings", () => {
   const { storedValues, events } = stubStorage();
   const documentRoot = { dataset: {} as DOMStringMap };
-  const stop = startPhotoWallpaperPreference(documentRoot);
+  const stop = startWallpaperPreferences(documentRoot);
   const changeFromAnotherTab = (serializedValue: string) => {
     storedValues.set(PHOTO_WALLPAPER_STORAGE_KEY, serializedValue);
     events.dispatchEvent(Object.assign(new Event("storage"), { key: PHOTO_WALLPAPER_STORAGE_KEY }));
   };
 
   changeFromAnotherTab('"hidden"');
+  expect(documentRoot.dataset.scodePhotoWallpaper).toBe("hidden");
+  expect(documentRoot.dataset.scodeIllustratedWallpaper).toBe("standard");
+
+  storedValues.set(ILLUSTRATED_WALLPAPER_STORAGE_KEY, '"vivid"');
+  events.dispatchEvent(
+    Object.assign(new Event("storage"), { key: ILLUSTRATED_WALLPAPER_STORAGE_KEY }),
+  );
+  expect(documentRoot.dataset.scodeIllustratedWallpaper).toBe("vivid");
   expect(documentRoot.dataset.scodePhotoWallpaper).toBe("hidden");
 
   vi.spyOn(console, "error").mockImplementation(() => {});

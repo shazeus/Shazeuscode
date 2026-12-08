@@ -11,7 +11,7 @@ import {
 } from "../../localWallpaper";
 import {
   PHOTO_WALLPAPER_STORAGE_KEY,
-  startPhotoWallpaperPreference,
+  startWallpaperPreferences,
 } from "../../photoWallpaperPreference";
 import { applyThemePalette } from "../../themePalette";
 import { LocalWallpaperSetting } from "./PhotoWallpaperSetting";
@@ -33,7 +33,7 @@ it("previews and saves the crop, keeps it when hidden, and restores the theme sc
   const root = document.documentElement;
   const originalTheme = root.dataset.themeId;
   window.localStorage.setItem(PHOTO_WALLPAPER_STORAGE_KEY, '"hidden"');
-  const stopPhoto = startPhotoWallpaperPreference(root);
+  const stopPhoto = startWallpaperPreferences(root);
   let stopLocal = startLocalWallpaper(root);
   try {
     await using screen = await render(
@@ -142,6 +142,7 @@ it("previews and saves the crop, keeps it when hidden, and restores the theme sc
     stopPhoto();
     window.localStorage.removeItem(PHOTO_WALLPAPER_STORAGE_KEY);
     delete root.dataset.scodePhotoWallpaper;
+    delete root.dataset.scodeIllustratedWallpaper;
     applyThemePalette(originalTheme ?? "system");
   }
 });

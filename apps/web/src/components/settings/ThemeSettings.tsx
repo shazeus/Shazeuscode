@@ -62,6 +62,7 @@ import {
   getThemeArtwork,
   getThemeGalleryCopy,
   getThemeSearchTerms,
+  isPixelArtwork,
   matchesThemeSearch,
   themeGalleryCategories,
   toggleFavoriteThemePreset,
@@ -893,6 +894,10 @@ export function ThemeLibrary({
     (theme) => !savedThemeIds.has(theme.id) && matchesThemeSearch(terms, theme),
   );
   const savedMatches = getSavedThemeGalleryEntries(customThemes, terms, selectedThemeIds);
+  const animatedPixelMatches = wallpaperMatches.motion.filter(({ artwork }) =>
+    isPixelArtwork(artwork),
+  );
+  const pixelMatches = [...animatedPixelMatches, ...wallpaperMatches.pixel];
   const groupedCounts = {
     photos: wallpaperMatches.photo.length,
     motion: wallpaperMatches.motion.length,
@@ -903,6 +908,7 @@ export function ThemeLibrary({
   };
   const counts = {
     ...groupedCounts,
+    pixel: pixelMatches.length,
     all: Object.values(groupedCounts).reduce((total, count) => total + count, 0),
     favorites: [...standardMatches, ...builtInMatches].filter(({ id }) => favoriteThemeIds.has(id))
       .length,
@@ -915,7 +921,10 @@ export function ThemeLibrary({
     .filter((kind) => showGroupHeadings || category === artworkCategories[kind])
     .map((kind) => ({
       kind,
-      entries: wallpaperMatches[kind].filter(({ theme }) => inCurrentSelection(theme)),
+      entries: (kind === "pixel" && category === "pixel"
+        ? pixelMatches
+        : wallpaperMatches[kind]
+      ).filter(({ theme }) => inCurrentSelection(theme)),
     }))
     .filter(({ entries }) => entries.length > 0);
   const hasSceneGroup = artworkGroups.some(({ kind }) => kind === "motion");
@@ -1011,7 +1020,11 @@ export function ThemeLibrary({
     <ThemeGalleryGroup
       artwork={kind}
       key={kind}
-      showMotionControl={kind === "motion" || (kind === "logo" && !hasSceneGroup)}
+      showMotionControl={
+        kind === "motion" ||
+        (kind === "logo" && !hasSceneGroup) ||
+        (kind === "pixel" && entries.some(({ artwork }) => artwork.kind === "motion"))
+      }
       showTitle={showGroupHeadings}
       title={copy[artworkCategories[kind]]}
     >

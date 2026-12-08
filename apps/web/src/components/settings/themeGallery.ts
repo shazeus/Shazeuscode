@@ -73,6 +73,12 @@ const builtInSearchNames: Readonly<Record<string, string | undefined>> = {
   "scode-earthrise": "Earthrise astronaut lunar moon landscape dünya doğuşu ay yüzeyi",
   "scode-capybara-onsen": "Capybara Onsen hot springs snow kapibara kaplıca kar",
   "scode-pixel-shrine": "Pixel Shrine pagoda moon reflection piksel tapınak ay ışığı",
+  "scode-pixel-den": "Pixel Den retro room CRT computer rain cat piksel oda ekran yağmur kedi",
+  "scode-pixel-cafe": "Pixel Café coffee counter rain piksel kafe kahve tezgâh yağmur",
+  "scode-firefly-night": "Firefly Night fireflies forest sakin gece orman ateş böceği yaprak",
+  "scode-sunny-greenhouse":
+    "Sunny Greenhouse pixel greenhouse plants daylight piksel sera bitki güneş",
+  "scode-ink-wave": "Ink Wave ocean sea waves mountain sun mürekkep okyanus dalga deniz dağ güneş",
   "scode-morning-light": "Morning Light sun tea window sabah güneş pencere sakin",
   "scode-fireside": "Fireside fireplace hearth snow cat şömine ocak kar kedi sakin",
   "scode-northern-lights": "Northern Lights aurora mountains kuzey ışıkları kutup ışıkları",
@@ -96,6 +102,21 @@ const artworkSearchNames = {
 
 export function getThemeArtwork(id: string): ThemeArtwork | undefined {
   return themeArtwork.get(id);
+}
+
+const animatedPixelArtwork: ReadonlySet<string> = new Set([
+  "scode-pixel-den",
+  "scode-pixel-cafe",
+  "scode-sunny-greenhouse",
+  "scode-earthrise",
+  "scode-capybara-onsen",
+  "scode-pixel-shrine",
+  "scode-pixel-camp",
+  "scode-pixel-cosmos",
+] satisfies ReadonlyArray<(typeof MOTION_SCENE_THEME_IDS)[number]>);
+
+export function isPixelArtwork(artwork: ThemeArtwork): boolean {
+  return artwork.kind === "pixel" || animatedPixelArtwork.has(artwork.id);
 }
 
 function normalizeThemeSearch(value: string): string {
@@ -129,6 +150,7 @@ export function matchesThemeSearch(
       theme.collection?.label,
       builtIn ? builtInSearchNames[theme.id] : "",
       artwork ? artworkSearchNames[artwork.kind] : "",
+      artwork?.kind === "motion" && isPixelArtwork(artwork) ? artworkSearchNames.pixel : "",
     ].join(" "),
   );
   return terms.every((term) => candidate.includes(term));

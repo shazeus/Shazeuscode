@@ -57,7 +57,11 @@ describe("theme gallery search", () => {
     expect(searchBuiltIns("hareketli")).toEqual(MOTION_THEME_IDS);
     expect(searchBuiltIns("animation")).toEqual(MOTION_THEME_IDS);
     expect(searchBuiltIns("animated logo")).toEqual(LOGO_THEME_IDS);
-    expect(searchBuiltIns("pixel art")).toEqual(PIXEL_ART_THEME_IDS);
+    expect(searchBuiltIns("pixel art")).toEqual(
+      expect.arrayContaining([...PIXEL_ART_THEME_IDS, "scode-pixel-cafe", "scode-pixel-den"]),
+    );
+    expect(searchBuiltIns("piksel animasyon")).toContain("scode-pixel-cafe");
+    expect(searchBuiltIns("pixel art")).not.toContain("scode-aquarium");
     for (const id of LOGO_THEME_IDS) expect(getThemeArtwork(id)).toEqual({ kind: "logo", id });
     for (const id of MOTION_SCENE_THEME_IDS) {
       expect(getThemeArtwork(id)).toEqual({ kind: "motion", id });

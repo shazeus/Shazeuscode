@@ -18,14 +18,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Ref } from "react";
-import type {
-  DesktopSkillMarket,
-  DesktopSkillMarketEntry,
-  DesktopSkillMarketOpenFolderResult,
-  DesktopSkillMarketResult,
+import {
+  type DesktopSkillMarket,
+  type DesktopSkillMarketEntry,
+  type DesktopSkillMarketOpenFolderResult,
+  type DesktopSkillMarketResult,
   DesktopSkillTarget,
 } from "@t3tools/contracts";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
+import {
+  readLocalStorageValue,
+  useLocalStorage,
+  writeLocalStorageValue,
+} from "../../hooks/useLocalStorage";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -61,6 +65,8 @@ import {
 const pageSize = 24;
 const emptyCatalog: readonly DesktopSkillMarketEntry[] = [];
 const favoriteSkillsKey = "shazeuscode.skillMarket.favorites";
+const skillTargetKey = "shazeuscode.skillMarket.target";
+const defaultSkillTarget: DesktopSkillTarget = "codex";
 const FavoriteSkillSlugs = Schema.Array(Schema.String);
 const emptyFavoriteSkillSlugs: typeof FavoriteSkillSlugs.Type = [];
 const skillMarketTriggerId = "shazeuscode-skill-market-trigger";
@@ -133,7 +139,9 @@ function SkillMarketDialog({
   const [marketOpen, setMarketOpen] = useState(false);
   const [refreshRevision, setRefreshRevision] = useState(0);
   const [query, setQuery] = useState("");
-  const [target, setTarget] = useState<DesktopSkillTarget>("codex");
+  const [target, setTarget] = useState(() =>
+    readLocalStorageValue(skillTargetKey, defaultSkillTarget, DesktopSkillTarget),
+  );
   const [filter, setFilter] = useState<"all" | "favorites" | "installed">("all");
   const [favoriteSlugs, setFavoriteSlugs] = useLocalStorage(
     favoriteSkillsKey,
@@ -164,10 +172,14 @@ function SkillMarketDialog({
   const inventoryIncomplete = entries.some(
     (item) => item.localInstalls !== undefined && item.localInstalls[target] === undefined,
   );
-  const installed = entries.filter(
-    (item) =>
-      skillInstallResult(item, target, results[`${target}:${item.slug}`])?.status === "installed",
-  );
+  const installedFor = (provider: DesktopSkillTarget) =>
+    entries.filter(
+      (item) =>
+        skillInstallResult(item, provider, results[`${provider}:${item.slug}`])?.status ===
+        "installed",
+    );
+  const installedByTarget = { codex: installedFor("codex"), claude: installedFor("claude") };
+  const installed = installedByTarget[target];
   const source = { all: entries, favorites, installed }[filter];
   const emptySourceTitle = {
     all: copy.noCatalog,
@@ -331,7 +343,9 @@ function SkillMarketDialog({
   }
 
   function selectTarget(nextTarget: DesktopSkillTarget) {
+    if (nextTarget === target) return;
     setTarget(nextTarget);
+    writeLocalStorageValue(skillTargetKey, nextTarget, defaultSkillTarget, DesktopSkillTarget);
     if (filter === "installed") resetPage();
   }
 
@@ -511,7 +525,15 @@ function SkillMarketDialog({
                   )}
                 </Toggle>
               </ToggleGroup>
-              <ProviderPicker copy={copy} target={target} onChange={selectTarget} />
+              <ProviderPicker
+                copy={copy}
+                target={target}
+                onChange={selectTarget}
+                installedCounts={{
+                  codex: installedByTarget.codex.length,
+                  claude: installedByTarget.claude.length,
+                }}
+              />
             </div>
           </div>
 
@@ -740,11 +762,14 @@ function ProviderPicker({
   copy,
   target,
   onChange,
+  installedCounts,
 }: {
   copy: SkillMarketCopy;
   target: DesktopSkillTarget;
   onChange: (target: DesktopSkillTarget) => void;
+  installedCounts?: Readonly<Record<DesktopSkillTarget, number>>;
 }) {
+  const number = new Intl.NumberFormat(useLocale());
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span aria-hidden="true" className="text-xs font-medium text-muted-foreground">
@@ -759,8 +784,26 @@ function ProviderPicker({
           if (next === "codex" || next === "claude") onChange(next);
         }}
       >
-        <Toggle value="codex">{providers.codex.name}</Toggle>
-        <Toggle value="claude">{providers.claude.name}</Toggle>
+        {(["codex", "claude"] as const).map((provider) => {
+          const name = providers[provider].name;
+          const count = installedCounts?.[provider];
+          const formattedCount = count ? number.format(count) : null;
+          return (
+            <Toggle
+              key={provider}
+              value={provider}
+              aria-label={formattedCount ? copy.providerInstalled(name, formattedCount) : name}
+            >
+              {name}
+              {formattedCount && (
+                <Badge variant="secondary" size="sm" aria-hidden="true">
+                  <CheckIcon />
+                  {formattedCount}
+                </Badge>
+              )}
+            </Toggle>
+          );
+        })}
       </ToggleGroup>
     </div>
   );
