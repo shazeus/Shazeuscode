@@ -19,7 +19,16 @@ An installation copies the package files and preserves existing skills at the sa
 
 Choose Turkish in **Settings → General → Language**. The desktop menu uses the same language setting.
 
-To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and enter your NVIDIA API key. This preset runs through the local OpenCode CLI and stores the key as a sensitive provider environment variable.
+To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and enter your NVIDIA API key. OpenCode runs the provider and Shazeuscode stores the key as a sensitive provider environment variable.
+
+## Theme photos
+
+- Scode Obsidyen uses a public-domain photograph of Kīlauea from the U.S. Geological Survey. [Photo source](https://www.usgs.gov/media/images/lava-flowing-lava-lake-night)
+- Scode Lagün uses Francesco Ungaro's photograph of a mountain lake at night. [Photo source](https://www.pexels.com/photo/lake-near-mountain-under-blue-night-sky-7348417/) [Pexels license](https://www.pexels.com/license/)
+
+## Mobile development
+
+With the workspace dependencies installed, build and install the development client with `pnpm exec vp run mobile:install ios` or `pnpm exec vp run mobile:install android`. The repository includes the native client and local development setup. [Development guide](docs/operations/00_development.md)
 
 ## Run from source
 

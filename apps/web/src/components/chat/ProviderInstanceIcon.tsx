@@ -12,6 +12,7 @@ import {
   AntigravityIcon,
   ClaudeAI,
   Icon,
+  NvidiaIcon,
   OllamaIcon,
   OpenAI,
   OpenRouterIcon,
@@ -25,6 +26,9 @@ import {
   officialAcpRegistryIconUrlForAgentId,
   resolveOfficialAcpRegistryIconUrl,
 } from "../settings/AcpRegistryIcon";
+
+export const NVIDIA_PRESET_ID = "nvidia-nim";
+export const NVIDIA_NAME = "NVIDIA NIM";
 
 const PROVIDER_ICON_BY_PROVIDER: Partial<Record<ProviderDriverKind, Icon>> = {
   [ProviderDriverKind.make("codex")]: OpenAI,
@@ -88,6 +92,7 @@ function resolveProviderInstanceAcpRegistryIconUrl(input: {
 
 export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   driverKind: ProviderDriverKind;
+  instanceId?: string | undefined;
   displayName: string;
   accentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
@@ -100,8 +105,13 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   badgeClassName?: string;
   indicatorBackground?: string;
 }) {
-  const Icon = PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null;
-  const packageIcon = providerClients.get(props.driverKind)?.icon;
+  const isNvidia =
+    props.driverKind === "opencode" &&
+    (props.displayName.trim().toLowerCase() === NVIDIA_NAME.toLowerCase() ||
+      props.instanceId === NVIDIA_PRESET_ID ||
+      props.instanceId?.startsWith(`${NVIDIA_PRESET_ID}-`));
+  const Icon = isNvidia ? NvidiaIcon : (PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null);
+  const packageIcon = isNvidia ? undefined : providerClients.get(props.driverKind)?.icon;
   const indicatorBackground = props.indicatorBackground ?? "var(--card)";
   const accentColor = normalizeProviderAccentColor(props.accentColor);
   const accentStyle = accentColor

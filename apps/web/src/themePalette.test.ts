@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 
 import {
   getThemeColorsForMode,
@@ -52,6 +53,26 @@ function contrastRatio(first: string, second: string): number {
 }
 
 describe("theme files", () => {
+  it("gives every Scode color theme a distinct, readable sidebar and action palette", () => {
+    const labels = ["Kırmızı", "Yeşil", "Sarı", "Mavi", "Turuncu", "Mor"];
+    const themes = BUILT_IN_THEMES.filter((theme) =>
+      labels.some((label) => theme.label === `Scode ${label}`),
+    );
+    expect(themes).toHaveLength(labels.length);
+
+    for (const mode of ["light", "dark"] as const) {
+      const palettes = themes.map((theme) => getThemeColorsForMode(theme, mode)!);
+      expect(new Set(palettes.map(({ sidebar }) => asHex(sidebar))).size).toBe(themes.length);
+      expect(new Set(palettes.map(({ accent }) => asHex(accent))).size).toBe(themes.length);
+      for (const colors of palettes) {
+        expect(contrastRatio(colors.sidebarForeground, colors.sidebar)).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(colors.messageActionForeground, colors.messageAction),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("gives canonically equivalent names the same id", () => {
     expect(themeIdFromName("Cafe\u0301 Noir")).toBe(themeIdFromName("Caf\u00e9 Noir"));
     expect(themeIdFromName("\u30c6\u3099\u30de")).toBe(themeIdFromName("\u30c7\u30de"));

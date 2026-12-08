@@ -15,13 +15,7 @@ import {
   MIN_GLASS_OPACITY,
   MIN_PANEL_ANIMATION_DURATION_MS,
 } from "@t3tools/contracts/settings";
-import {
-  resolveEnvironmentIdentificationPillLabel,
-  resolveSidebarStageBackdropVariant,
-  useEnvironmentStageLabel,
-} from "../SidebarStageBackdrop";
 import { useCustomThemes } from "../../hooks/useCustomThemes";
-import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -40,19 +34,9 @@ import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 
-const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
-  artwork: msg("None"),
-  "nightly-artwork": msg("Nightly artwork"),
-  "dev-artwork": msg("Dev artwork"),
-  pill: msg("Version pill"),
-  none: msg("None"),
-};
-
-const environmentIdentificationOptionList = [
-  ["none", ENVIRONMENT_IDENTIFICATION_LABELS.none],
-  ["pill", ENVIRONMENT_IDENTIFICATION_LABELS.pill],
-  ["dev-artwork", ENVIRONMENT_IDENTIFICATION_LABELS["dev-artwork"]],
-  ["nightly-artwork", ENVIRONMENT_IDENTIFICATION_LABELS["nightly-artwork"]],
+const ENVIRONMENT_IDENTIFICATION_OPTIONS = [
+  ["none", msg("None")],
+  ["pill", msg("Version pill")],
 ] as const satisfies ReadonlyArray<readonly [EnvironmentIdentificationMode, string]>;
 
 const CHAT_WIDTH_LABELS: Record<ChatWidth, string | Msg> = {
@@ -90,26 +74,13 @@ export function AppearanceSettingsPanel() {
   const [isImportThemeOpen, setIsImportThemeOpen] = useState(false);
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const hasStageLabel =
-    resolveEnvironmentIdentificationPillLabel(useEnvironmentStageLabel()) !== null;
   const environmentIdentificationSetting =
-    settings.environmentIdentificationMode === "artwork"
-      ? "none"
-      : settings.environmentIdentificationMode;
+    settings.environmentIdentificationMode === "pill" ? "pill" : "none";
   const environmentIdentificationLabel = m(
-    ENVIRONMENT_IDENTIFICATION_LABELS[environmentIdentificationSetting],
+    ENVIRONMENT_IDENTIFICATION_OPTIONS.find(
+      ([value]) => value === environmentIdentificationSetting,
+    )![1],
   );
-  const effectiveEnvironmentIdentificationMode = useEnvironmentIdentificationMode();
-  const themeHidesEnvironmentArtwork =
-    effectiveEnvironmentIdentificationMode === "pill" &&
-    resolveSidebarStageBackdropVariant(settings.environmentIdentificationMode) !== null;
-  const environmentIdentificationDescription = themeHidesEnvironmentArtwork
-    ? hasStageLabel
-      ? gt`Only built-in themes show artwork, so this theme shows the version pill.`
-      : gt`Only built-in themes show artwork.`
-    : hasStageLabel
-      ? gt`Choose how Dev and Nightly environments are identified.`
-      : gt`Show Dev or Nightly artwork in the sidebar header.`;
   const glassOpacityRatio =
     (settings.glassOpacity - MIN_GLASS_OPACITY) / (MAX_GLASS_OPACITY - MIN_GLASS_OPACITY);
   const glassOpacitySliderStyle = {
@@ -440,7 +411,7 @@ export function AppearanceSettingsPanel() {
           />
           <SettingsRow
             {...searchableSetting("environment-identification")}
-            description={environmentIdentificationDescription}
+            description={gt`Show the Dev or Nightly label in the sidebar.`}
             resetAction={
               environmentIdentificationSetting !== DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE ? (
                 <SettingResetButton
@@ -457,7 +428,7 @@ export function AppearanceSettingsPanel() {
               <Select
                 value={environmentIdentificationSetting}
                 onValueChange={(value) => {
-                  const option = environmentIdentificationOptionList.find(
+                  const option = ENVIRONMENT_IDENTIFICATION_OPTIONS.find(
                     ([optionValue]) => optionValue === value,
                   );
                   if (option) updateSettings({ environmentIdentificationMode: option[0] });
@@ -471,7 +442,7 @@ export function AppearanceSettingsPanel() {
                   <SelectValue>{environmentIdentificationLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
-                  {environmentIdentificationOptionList.map(([value, label]) => (
+                  {ENVIRONMENT_IDENTIFICATION_OPTIONS.map(([value, label]) => (
                     <SelectItem hideIndicator key={value} value={value}>
                       {m(label)}
                     </SelectItem>

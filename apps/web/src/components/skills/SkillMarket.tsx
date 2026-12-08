@@ -81,15 +81,13 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
       <DialogPopup className="flex h-[min(44rem,85dvh)] w-full max-w-4xl flex-col overflow-hidden">
         <div className="border-b border-border bg-linear-to-br from-primary/12 to-transparent px-5 pt-5 pb-4 sm:px-7 sm:pt-7">
           <div className="flex items-center gap-3 pr-8">
-            <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary">
-              <img src="/shazeus-mark.svg" className="size-8" alt="" />
-            </div>
+            <img src="/shazeus-black.svg" className="size-9 shrink-0 dark:invert" alt="" />
             <div className="min-w-0">
               <DialogTitle>
                 <T>Skill Market</T>
               </DialogTitle>
               <DialogDescription>
-                <T>Browse Shazeus skills and install them for your local coding agent.</T>
+                <T>Find a skill on Shazeus and install it in Codex or Claude Code.</T>
               </DialogDescription>
             </div>
           </div>
@@ -213,7 +211,7 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
           ) : null}
         </div>
         <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground sm:px-7">
-          <T>Open a skill’s source to review its files before installing.</T>
+          <T>Select a skill name to see its files on Shazeus.</T>
         </div>
       </DialogPopup>
     </Dialog>

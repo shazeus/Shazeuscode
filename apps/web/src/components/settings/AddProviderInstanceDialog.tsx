@@ -1,6 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
-import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { NVIDIA_NAME, NVIDIA_PRESET_ID, ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
@@ -67,8 +67,6 @@ import { useSecretSources } from "./SecretSourceInput";
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("codex");
-const NVIDIA_PRESET_ID = "nvidia-nim";
-const NVIDIA_NAME = "NVIDIA NIM";
 const NVIDIA_API_KEY = "NVIDIA_API_KEY";
 const OPENCODE_DRIVER_KIND = ProviderDriverKind.make("opencode");
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");

@@ -8,5 +8,13 @@
   "ember-light",
   "ember-dark",
   "iris-light",
-  "iris-dark"
+  "iris-dark",
+  "scode-kirmizi-light",
+  "scode-kirmizi-dark",
+  "scode-sari-light",
+  "scode-sari-dark",
+  "scode-obsidyen-light",
+  "scode-obsidyen-dark",
+  "scode-lagun-light",
+  "scode-lagun-dark"
 ]
