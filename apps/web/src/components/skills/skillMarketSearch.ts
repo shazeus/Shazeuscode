@@ -34,6 +34,50 @@ export function retainSkillCategory(
   return matchingCategories.size === 1 && match && match !== uncategorizedSkill ? match : allSkills;
 }
 
+function recordCategoryMatch(
+  matches: Map<string | null, Set<string | null>>,
+  label: string | null,
+  otherLabel: string | null,
+) {
+  let alternateLabels = matches.get(label);
+  if (!alternateLabels) {
+    alternateLabels = new Set();
+    matches.set(label, alternateLabels);
+  }
+  alternateLabels.add(otherLabel);
+}
+
+export function skillCategorySearchAliases(
+  entries: readonly DesktopSkillMarketEntry[],
+  otherLocaleLabels: ReadonlyMap<string, string | null>,
+) {
+  const categoryMatches = new Map<string | null, Set<string | null>>();
+  const reverseMatches = new Map<string | null, Set<string | null>>();
+  for (const item of entries) {
+    const otherLabel = otherLocaleLabels.get(item.slug);
+    if (otherLabel === undefined) continue;
+    const label = item.category ?? null;
+    recordCategoryMatch(categoryMatches, label, otherLabel);
+    recordCategoryMatch(reverseMatches, otherLabel, label);
+  }
+
+  // A split, merge, or move to an uncategorized group is not a translation of the same category.
+  const aliases = new Map<string, string>();
+  for (const [label, matches] of categoryMatches) {
+    const [otherLabel] = matches;
+    if (
+      label &&
+      otherLabel &&
+      label !== otherLabel &&
+      matches.size === 1 &&
+      reverseMatches.get(otherLabel)?.size === 1
+    ) {
+      aliases.set(label, otherLabel);
+    }
+  }
+  return aliases;
+}
+
 function searchText(value: string, locale: SkillMarketLocale) {
   return value
     .toLocaleLowerCase(locale)
@@ -49,11 +93,13 @@ export function searchSkills(
     locale,
     category,
     publisher,
+    categoryAliases,
   }: {
     query: string;
     locale: SkillMarketLocale;
     category: string;
     publisher: string;
+    categoryAliases?: ReadonlyMap<string, string> | undefined;
   },
 ) {
   const terms = searchText(query, locale).trim().split(/\s+/).filter(Boolean);
@@ -63,8 +109,10 @@ export function searchSkills(
 
   for (const item of source) {
     if (terms.length > 0) {
+      const categoryLabel = item.category ?? "";
+      const categoryAlias = categoryAliases?.get(categoryLabel) ?? "";
       const searchable = searchText(
-        `${item.name} ${item.title} ${item.publisher} ${item.slug} ${item.category ?? ""}`,
+        `${item.name} ${item.title} ${item.publisher} ${item.slug} ${categoryLabel} ${categoryAlias}`,
         locale,
       );
       if (!terms.every((term) => searchable.includes(term))) continue;

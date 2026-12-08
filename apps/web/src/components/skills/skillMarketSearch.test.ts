@@ -5,6 +5,7 @@ import {
   retainSkillCategory,
   searchSkills,
   skillCategoryKey,
+  skillCategorySearchAliases,
   skillPublisherKey,
   uncategorizedSkill,
 } from "./skillMarketSearch";
@@ -52,6 +53,49 @@ describe("Skill Market search", () => {
         true,
       ),
     ).toBe(allSkills);
+  });
+
+  it("keeps category search terms from the other loaded locale while retaining live labels", () => {
+    const otherLocaleLabels = new Map([
+      [editor.slug, "Writing"],
+      [workflow.slug, "Automation"],
+      [report.slug, "Writing"],
+    ]);
+    const recentlyAdded = { ...editor, slug: "anthropic--new-editor" };
+    const current = [...catalog, recentlyAdded];
+    const category = skillCategoryKey(editor);
+    const result = searchSkills(current, {
+      query: "writing",
+      locale: "tr",
+      category,
+      publisher: allSkills,
+      categoryAliases: skillCategorySearchAliases(current, otherLocaleLabels),
+    });
+
+    expect(result.matches).toEqual([editor, report, recentlyAdded]);
+    expect(result.categoryCounts.get(category)).toBe(3);
+    expect(result.categoryCounts.has("category:Writing")).toBe(false);
+  });
+
+  it("excludes split and merged categories from alternate search labels", () => {
+    expect(
+      skillCategorySearchAliases(
+        [editor, { ...report, category: "Raporlama" }],
+        new Map([
+          [editor.slug, "Writing"],
+          [report.slug, "Writing"],
+        ]),
+      ),
+    ).toEqual(new Map());
+    expect(
+      skillCategorySearchAliases(
+        [editor, report],
+        new Map([
+          [editor.slug, "Writing"],
+          [report.slug, "Reporting"],
+        ]),
+      ),
+    ).toEqual(new Map());
   });
 
   it("matches the exact publisher in addition to category and normalized search terms", () => {

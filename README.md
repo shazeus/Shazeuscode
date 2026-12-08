@@ -13,7 +13,7 @@ Open **Skill Market** in the desktop sidebar to search [Shazeus's published skil
 | Codex       | `~/.agents/skills` |
 | Claude Code | `~/.claude/skills` |
 
-An installation copies the package files and preserves existing skills at the same path. Open a verified skill’s installation folder from its Skill Market details.
+An installation copies the package files and preserves existing skills at the same path. Type `$` in a local chat using the provider you installed for, then search by the skill name. Open a verified skill’s installation folder from its Skill Market details.
 
 ## Language and providers
 

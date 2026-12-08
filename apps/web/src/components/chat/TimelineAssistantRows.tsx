@@ -6,10 +6,10 @@ import {
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
-import { MessageId, type TurnItemId } from "@t3tools/contracts";
+import { MessageId, type OrchestrationV2TurnItemStatus, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basename-lookup";
-import { T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
@@ -323,10 +323,22 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
   );
 }
 
-function AssistantStatusBadge({ status }: { status: string }) {
+const ASSISTANT_STATUS_LABEL = {
+  idle: msg("Idle"),
+  pending: msg({ context: "agent status" })`Queued`,
+  running: msg("Running"),
+  waiting: msg("Waiting"),
+  completed: msg("Completed"),
+  failed: msg("Failed"),
+  cancelled: msg("Cancelled"),
+  interrupted: msg("Interrupted"),
+} satisfies Record<OrchestrationV2TurnItemStatus, string | Msg>;
+
+function AssistantStatusBadge({ status }: { status: OrchestrationV2TurnItemStatus }) {
+  const m = useMessages();
   return (
     <span className="rounded-full border border-border/70 px-1.5 py-0.5 font-mono text-3xs text-muted-foreground">
-      {status}
+      {m(ASSISTANT_STATUS_LABEL[status])}
     </span>
   );
 }

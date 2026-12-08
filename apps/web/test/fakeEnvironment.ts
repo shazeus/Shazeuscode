@@ -112,11 +112,16 @@ const makeServerConfig = (
   supportsIssues = false,
   settings: Record<string, unknown> = {},
   scratchWorkspaceRoot?: string,
+  providerWorkspaceSnapshotsOnDemand?: true,
 ): ServerConfig => ({
   ...decodeServerConfig({
     environment: {
       ...descriptor,
-      capabilities: { ...descriptor.capabilities, issues: supportsIssues },
+      capabilities: {
+        ...descriptor.capabilities,
+        issues: supportsIssues,
+        ...(providerWorkspaceSnapshotsOnDemand ? { providerWorkspaceSnapshotsOnDemand } : {}),
+      },
     },
     auth,
     cwd: "/workspace/render",
@@ -610,6 +615,7 @@ export function installFakeEnvironment(
     /** Commands left unanswered even when accepting, until `rejectPendingCommand`. */
     readonly holdCommand?: (command: OrchestrationV2Command) => boolean;
     readonly providers?: ReadonlyArray<unknown>;
+    readonly providerWorkspaceSnapshotsOnDemand?: true;
     readonly settings?: Record<string, unknown>;
     readonly scratchWorkspaceRoot?: string;
   },
@@ -621,6 +627,7 @@ export function installFakeEnvironment(
       fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
       options?.settings,
       options?.scratchWorkspaceRoot,
+      options?.providerWorkspaceSnapshotsOnDemand,
     ),
     keybindings: options?.keybindings ?? DEFAULT_RESOLVED_KEYBINDINGS,
   };

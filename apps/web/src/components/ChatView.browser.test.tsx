@@ -17,8 +17,11 @@ import { DraftId, readComposerDraftPrompt, useComposerDraftStore } from "~/compo
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { localSkillInstallRevisionsAtom } from "~/state/localSkillInstalls";
+import { serverEnvironment } from "~/state/server";
 import { environmentThreadDetails } from "~/state/threads";
 import {
+  CODEX_PROVIDER,
   ENVIRONMENT_ID,
   PROJECT_ID,
   answerRpc,
@@ -110,6 +113,166 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   ...(await original()),
   trackRpcRequestSent: () => {},
 }));
+
+it("discovers new local skills from a cached composer and a matching Skill Market install", async () => {
+  const { default: stylesheet } = await import("~/index.css?inline");
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+  await page.viewport(1400, 900);
+  const thread = threadWithHistory("local-skill-refresh", 1);
+  const cwd = "/workspace/render";
+  const externalSkillName = "canvas-design-external-fixture";
+  const marketSkillName = "canvas-design-market-fixture";
+  const marketSkillTitle = "Canvas Design Market Fixture";
+  const skill = (name: string, displayName: string) => ({
+    name,
+    displayName,
+    path: `/fixture/skills/${name}/SKILL.md`,
+    enabled: true,
+  });
+  const externalSkill = skill(externalSkillName, "Canvas Design External Fixture");
+  const marketSkill = skill(marketSkillName, marketSkillTitle);
+  const providerWithSkills = (skills: ReadonlyArray<typeof externalSkill>, checkedAt: string) => ({
+    ...CODEX_PROVIDER,
+    workspaceSnapshots: [{ cwd, checkedAt, skills, slashCommands: [] }],
+  });
+  const cachedProvider = providerWithSkills([], "2099-01-01T00:00:00.000Z");
+  using _environment = installFakeEnvironment([thread], {
+    providers: [CODEX_PROVIDER],
+    providerWorkspaceSnapshotsOnDemand: true,
+  });
+
+  const savedRevisions = appAtomRegistry.get(localSkillInstallRevisionsAtom);
+  using _revisions = {
+    [Symbol.dispose]: () => appAtomRegistry.set(localSkillInstallRevisionsAtom, savedRevisions),
+  };
+  appAtomRegistry.set(localSkillInstallRevisionsAtom, { codex: 0, claude: 0 });
+
+  let codexInstalled = false;
+  const marketInstall = vi.fn(async (_slug: string, target: "codex" | "claude") => {
+    if (target === "codex") codexInstalled = true;
+    return { status: "installed" as const, folder: marketSkillName };
+  });
+
+  let releaseFreshSnapshot = () => {};
+  const firstFreshSnapshot = new Promise<void>((resolve) => {
+    releaseFreshSnapshot = resolve;
+  });
+  using _releaseSnapshot = { [Symbol.dispose]: releaseFreshSnapshot };
+  const freshCalls: Array<{ instanceId?: string; cwd?: string; fresh?: boolean }> = [];
+  using _refresh = answerRpc(
+    WS_METHODS.serverRefreshProviders,
+    (input: (typeof freshCalls)[number]) => {
+      if (!input.fresh) return Effect.succeed({ providers: [cachedProvider] });
+      freshCalls.push(input);
+      return Effect.promise(() => firstFreshSnapshot).pipe(
+        Effect.map(() => ({
+          providers: [
+            providerWithSkills(
+              codexInstalled ? [externalSkill, marketSkill] : [externalSkill],
+              codexInstalled ? "2099-01-01T00:00:02.000Z" : "2099-01-01T00:00:01.000Z",
+            ),
+          ],
+        })),
+      );
+    },
+  );
+
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  using _bridge = stubGlobal("desktopBridge", {
+    getClientPlatform: () => "darwin",
+    getLocalEnvironmentEnabled: () => true,
+    getLocalEnvironmentBootstraps: () => [],
+    getWindowZoomFactor: () => 1,
+    onMenuAction: () => () => {},
+    onQuitShortcut: () => () => {},
+    skillMarket: {
+      list: async () => [
+        {
+          slug: marketSkillName,
+          title: marketSkillTitle,
+          name: marketSkillName,
+          publisher: "Fixture",
+          logo: null,
+          localInstalls: { codex: null, claude: null },
+        },
+      ],
+      install: marketInstall,
+    },
+  });
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  await vi.waitFor(() =>
+    expect(
+      appAtomRegistry.get(serverEnvironment.providersValueAtom(ENVIRONMENT_ID))?.[0]
+        ?.workspaceSnapshots,
+    ).toEqual([{ cwd, checkedAt: "2099-01-01T00:00:00.000Z", skills: [], slashCommands: [] }]),
+  );
+  const editor = page.getByTestId("composer-editor");
+  const externalOption = page.getByRole("option", { name: /Canvas Design External Fixture/ });
+  const marketOption = page.getByRole("option", { name: /Canvas Design Market Fixture/ });
+  const expectedRequest = expect.objectContaining({ instanceId: "codex", cwd, fresh: true });
+
+  await userEvent.click(editor);
+  await insertText("$canvas-design");
+  await vi.waitFor(() => expect(freshCalls).toEqual([expectedRequest]));
+  await expect.element(externalOption).not.toBeInTheDocument();
+  releaseFreshSnapshot();
+  await vi.waitFor(() => {
+    const providers = appAtomRegistry.get(serverEnvironment.providersValueAtom(ENVIRONMENT_ID));
+    const skills = providers?.[0]?.workspaceSnapshots?.flatMap((snapshot) => snapshot.skills);
+    expect(skills?.map((skill) => skill.name)).toContain(externalSkillName);
+  });
+  await expect.element(externalOption).toBeVisible();
+  await externalOption.click();
+  await expect.element(editor).toHaveTextContent("Canvas Design External Fixture");
+
+  await page.getByRole("button", { name: "Open Skill Market" }).click();
+  const market = page.getByRole("dialog", { name: "Skill Market" });
+  await market.getByRole("button", { name: new RegExp(marketSkillTitle) }).click();
+  const install = market.getByRole("button", { name: "Install skill" });
+  await market.getByRole("button", { name: "Claude Code", exact: true }).click();
+  await install.click();
+  await vi.waitFor(() =>
+    expect(appAtomRegistry.get(localSkillInstallRevisionsAtom)).toEqual({ codex: 0, claude: 1 }),
+  );
+  expect(freshCalls).toEqual([expectedRequest]);
+
+  await market.getByRole("button", { name: "Codex", exact: true }).click();
+  await install.click();
+  await vi.waitFor(() => expect(freshCalls).toEqual([expectedRequest, expectedRequest]));
+  expect(appAtomRegistry.get(localSkillInstallRevisionsAtom)).toEqual({ codex: 1, claude: 1 });
+  expect(marketInstall.mock.calls).toEqual([
+    [marketSkillName, "claude"],
+    [marketSkillName, "codex"],
+  ]);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(market).not.toBeInTheDocument();
+
+  await userEvent.click(editor);
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
+  await insertText("$canvas-design-market");
+  await expect.element(marketOption).toBeVisible();
+  await marketOption.click();
+  await expect.element(editor).toHaveTextContent(marketSkillTitle);
+  expect(freshCalls).toEqual([expectedRequest, expectedRequest]);
+});
 
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);

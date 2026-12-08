@@ -1,4 +1,5 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { useAtomSet } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import { useLocale } from "gt-react";
 import {
@@ -30,6 +31,7 @@ import {
   useLocalStorage,
   writeLocalStorageValue,
 } from "../../hooks/useLocalStorage";
+import { localSkillInstallRevisionsAtom } from "../../state/localSkillInstalls";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -58,6 +60,7 @@ import {
   retainSkillCategory,
   searchSkills,
   skillCategoryKey,
+  skillCategorySearchAliases,
   skillPublisherKey,
   uncategorizedSkill,
 } from "./skillMarketSearch";
@@ -134,6 +137,7 @@ function SkillMarketDialog({
   const [catalog, setCatalog] = useState<{
     entries: readonly DesktopSkillMarketEntry[];
     locale: SkillMarketLocale;
+    otherLocaleCategoryLabels: ReadonlyMap<string, string | null> | undefined;
   } | null>(null);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [marketOpen, setMarketOpen] = useState(false);
@@ -142,6 +146,7 @@ function SkillMarketDialog({
   const [target, setTarget] = useState(() =>
     readLocalStorageValue(skillTargetKey, defaultSkillTarget, DesktopSkillTarget),
   );
+  const recordLocalInstall = useAtomSet(localSkillInstallRevisionsAtom);
   const [filter, setFilter] = useState<"all" | "favorites" | "installed">("all");
   const [favoriteSlugs, setFavoriteSlugs] = useLocalStorage(
     favoriteSkillsKey,
@@ -215,6 +220,9 @@ function SkillMarketDialog({
     locale,
     category: activeCategory,
     publisher: activePublisher,
+    categoryAliases: catalog?.otherLocaleCategoryLabels
+      ? skillCategorySearchAliases(entries, catalog.otherLocaleCategoryLabels)
+      : undefined,
   });
   const number = new Intl.NumberFormat(locale);
   const selected = entries.find((item) => item.slug === selectedSlug);
@@ -278,7 +286,11 @@ function SkillMarketDialog({
         items.some((item) => skillPublisherKey(item) === current) ? current : allSkills,
       );
       setSelectedSlug((current) => (items.some((item) => item.slug === current) ? current : null));
-      setCatalog({ entries: items, locale: requestedLocale });
+      const otherLocaleCategoryLabels =
+        localeChanged && catalog
+          ? new Map(entries.map((item) => [item.slug, item.category ?? null]))
+          : catalog?.otherLocaleCategoryLabels;
+      setCatalog({ entries: items, locale: requestedLocale, otherLocaleCategoryLabels });
       setCatalogStatus("ready");
     },
   );
@@ -363,6 +375,9 @@ function SkillMarketDialog({
     const result = await market
       .install(item.slug, target)
       .catch(() => ({ status: "failed" }) as const);
+    if (result.status === "installed") {
+      recordLocalInstall((revisions) => ({ ...revisions, [target]: revisions[target] + 1 }));
+    }
     setResults((current) => ({ ...current, [key]: result }));
     installInFlight.current = false;
     setPending(null);
