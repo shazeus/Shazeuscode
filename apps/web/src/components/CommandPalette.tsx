@@ -73,6 +73,7 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  LayoutGridIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -1962,6 +1963,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:workspace-overview",
+    searchTerms: ["workspace", "projects", "recent chats", "çalışma alanı", "projeler"],
+    title: gt`Workspace overview`,
+    icon: <LayoutGridIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/workspace" });
+    },
+  });
 
   actionItems.push({
     kind: "action",

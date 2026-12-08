@@ -26,7 +26,7 @@ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
-import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
+import { deriveTimelineMinimapItems, type TimelineMinimapItem } from "./timelineMinimapItems";
 import {
   type AssistantCitation,
   type EnvironmentId,
@@ -64,6 +64,7 @@ import {
   type ReactNode,
   type SyntheticEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   LegendList,
   type LegendListRef,
@@ -122,6 +123,7 @@ import { TimelineSystemDivider } from "./TimelineSystemDivider";
 
 import { forwardWheelToTimeline } from "./timelineMinimapWheel";
 import { TimelineMinimap } from "./TimelineMinimap";
+import { TimelineNavigator } from "./TimelineNavigator";
 import {
   type TimelineRowSharedState,
   type TimelineRowActivityState,
@@ -362,6 +364,7 @@ interface MessagesTimelineProps {
   emptyPlaceholderInset: number;
   topFadeEnabled?: boolean;
   historyControls?: MessagesTimelineHistoryControls | undefined;
+  timelineNavigatorHost?: HTMLDivElement | null;
   findExpanded?: boolean;
   findQuery?: string;
   activeFindMatch?: ThreadFindMatch | null;
@@ -471,6 +474,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   emptyPlaceholderInset,
   topFadeEnabled = false,
   historyControls,
+  timelineNavigatorHost,
 }: MessagesTimelineProps) {
   const windowsHost =
     useAtomValue(serverEnvironment.configValueAtom(activeThreadEnvironmentId))?.environment.platform
@@ -1676,6 +1680,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
     const scrollNode = listRef.current?.getScrollableNode();
     if (scrollNode) forwardWheelToTimeline(event, scrollNode);
   };
+  const jumpToPrompt = useStableCallback((item: TimelineMinimapItem) => {
+    const list = listRef.current;
+    if (!list) return;
+    navigateTimeline();
+    void list.scrollToIndex({
+      index: item.rowIndex,
+      animated: !prefersReducedMotion,
+      viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+    });
+  });
 
   if (showsEmptyState) {
     return (
@@ -1705,6 +1719,23 @@ const ConversationTimeline = memo(function ConversationTimeline({
   return (
     <TooltipProvider>
       {activityAnnouncer}
+      {timelineNavigatorHost && !findOpen && !restoringThreadPosition && !isRevertingCheckpoint
+        ? createPortal(
+            <TimelineNavigator
+              key={listIdentityKey}
+              items={minimapItems}
+              currentItemId={
+                minimapCurrentIndex === null
+                  ? null
+                  : (minimapItems[minimapCurrentIndex]?.id ?? null)
+              }
+              timestampFormat={timestampFormat}
+              historyControls={historyControls}
+              onSelect={jumpToPrompt}
+            />,
+            timelineNavigatorHost,
+          )
+        : null}
       <MarkdownFindContext value={findActive}>
         <TimelineRowActivityCtx value={activityState}>
           <TooltipScrollDismissArea
@@ -1785,14 +1816,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               atEnd={minimapAtEnd}
               stripMap={minimapStripMap}
               onWheel={forwardMinimapWheel}
-              onSelect={(item) => {
-                navigateTimeline();
-                void listRef.current?.scrollToIndex({
-                  index: item.rowIndex,
-                  animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                  viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-                });
-              }}
+              onSelect={jumpToPrompt}
             />
           </TooltipScrollDismissArea>
         </TimelineRowActivityCtx>

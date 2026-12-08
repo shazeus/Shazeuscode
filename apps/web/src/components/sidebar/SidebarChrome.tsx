@@ -1,4 +1,10 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  LayoutGridIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -187,17 +193,25 @@ function SidebarBrandMark() {
 function SidebarUtilityItem({
   icon,
   label,
+  current = false,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  current?: boolean;
   onClick: () => void;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={label}
+            aria-current={current ? "page" : undefined}
+            isActive={current}
+            onClick={onClick}
+            size="icon"
+          >
             {icon}
           </SidebarMenuButton>
         }
@@ -215,6 +229,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
+  const isOnWorkspace = useLocation({ select: (location) => location.pathname === "/workspace" });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
@@ -264,6 +279,15 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         </SidebarMenuItem>
       ) : (
         <>
+          <SidebarUtilityItem
+            icon={<LayoutGridIcon />}
+            label={gt`Workspace overview`}
+            current={isOnWorkspace}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/workspace" });
+            }}
+          />
           <SidebarUtilityItem
             icon={<SettingsIcon />}
             label={gt`Settings`}

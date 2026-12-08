@@ -24,6 +24,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type Ref,
 } from "react";
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
@@ -65,6 +66,7 @@ interface ChatHeaderProps {
   onNewThreadInProject: () => void;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  timelineNavigatorRef?: Ref<HTMLDivElement>;
 }
 
 function resolveRenameCommit(input: {
@@ -90,6 +92,7 @@ export const ChatHeader = memo(function ChatHeader({
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
+  timelineNavigatorRef,
 }: ChatHeaderProps) {
   const gt = useGT();
   const projects = useProjects();
@@ -428,6 +431,9 @@ export const ChatHeader = memo(function ChatHeader({
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
+      {timelineNavigatorRef ? (
+        <div ref={timelineNavigatorRef} className="flex shrink-0 empty:hidden" />
+      ) : null}
     </div>
   );
 });

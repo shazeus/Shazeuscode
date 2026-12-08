@@ -1,254 +1,680 @@
-import { T, useGT, useLocale } from "gt-react";
-import { ArrowUpRightIcon, DownloadIcon, Layers3Icon, SearchIcon } from "lucide-react";
-import { useState } from "react";
+import { useLocale } from "gt-react";
+import {
+  ArrowLeftIcon,
+  ArrowUpRightIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  FolderIcon,
+  Layers3Icon,
+  RefreshCwIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type {
   DesktopSkillMarket,
   DesktopSkillMarketEntry,
   DesktopSkillMarketResult,
   DesktopSkillTarget,
 } from "@t3tools/contracts";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Dialog, DialogDescription, DialogPopup, DialogTitle, DialogTrigger } from "../ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogPopup,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
+import { Spinner } from "../ui/spinner";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
+import { skillMarketCopy, type SkillMarketCopy, type SkillMarketLocale } from "./skillMarketCopy";
 
-const pageSize = 30;
+const pageSize = 24;
 const emptyCatalog: readonly DesktopSkillMarketEntry[] = [];
-const targets = ["codex", "claude"] as const satisfies readonly DesktopSkillTarget[];
+const providers = {
+  codex: { name: "Codex", directory: "~/.agents/skills" },
+  claude: { name: "Claude Code", directory: "~/.claude/skills" },
+} satisfies Record<DesktopSkillTarget, { name: string; directory: string }>;
 
-export function SkillMarket() {
-  const market = window.desktopBridge?.skillMarket;
-  return market ? <SkillMarketDialog market={market} /> : null;
+function searchText(value: string, locale: SkillMarketLocale) {
+  return value
+    .toLocaleLowerCase(locale)
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replaceAll("ı", "i");
 }
 
-function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
-  const gt = useGT();
+export function SkillMarket() {
   const locale = useLocale().startsWith("tr") ? "tr" : "en";
+  const copy = skillMarketCopy[locale];
+  const base =
+    locale === "tr" ? "https://www.shazeus.com/beceriler" : "https://www.shazeus.com/en/skills";
+  const market = window.desktopBridge?.skillMarket;
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        {market ? (
+          <SkillMarketDialog market={market} locale={locale} base={base} copy={copy} />
+        ) : (
+          <SidebarMenuButton
+            render={<a href={base} target="_blank" rel="noreferrer" />}
+            aria-label={copy.browseOnShazeus}
+            tooltip={copy.browseOnShazeus}
+          >
+            <Layers3Icon aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{copy.title}</span>
+            <ArrowUpRightIcon
+              aria-hidden="true"
+              className="size-3 group-data-[collapsible=icon]:hidden"
+            />
+          </SidebarMenuButton>
+        )}
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function SkillMarketDialog({
+  market,
+  locale,
+  base,
+  copy,
+}: {
+  market: DesktopSkillMarket;
+  locale: SkillMarketLocale;
+  base: string;
+  copy: SkillMarketCopy;
+}) {
   const [catalog, setCatalog] = useState<readonly DesktopSkillMarketEntry[] | "loading" | "failed">(
-    emptyCatalog,
+    "loading",
   );
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<DesktopSkillTarget>("codex");
+  const [filter, setFilter] = useState<"all" | "installed">("all");
   const [visible, setVisible] = useState(pageSize);
+  const [selected, setSelected] = useState<DesktopSkillMarketEntry | null>(null);
   const [pending, setPending] = useState<string | null>(null);
-  const [results, setResults] = useState<Record<string, DesktopSkillMarketResult>>({});
-  const terms = query.toLocaleLowerCase(locale).trim().split(/\s+/);
+  const [results, setResults] = useState<Partial<Record<string, DesktopSkillMarketResult>>>({});
+  const searchInput = useRef<HTMLInputElement>(null);
+  const listScroll = useRef<HTMLDivElement>(null);
+  const selectedTrigger = useRef<HTMLButtonElement | null>(null);
+  const latestRequest = useRef(0);
+  const installInFlight = useRef(false);
+
   const entries = typeof catalog === "string" ? emptyCatalog : catalog;
-  const filtered = entries.filter((item) => {
-    const searchable = `${item.name} ${item.title} ${item.publisher}`.toLocaleLowerCase(locale);
+  const installed = entries.filter(
+    (item) => results[`${target}:${item.slug}`]?.status === "installed",
+  );
+  const terms = searchText(query, locale).trim().split(/\s+/).filter(Boolean);
+  const source = filter === "installed" ? installed : entries;
+  const filtered = source.filter((item) => {
+    if (terms.length === 0) return true;
+    const searchable = searchText(
+      `${item.name} ${item.title} ${item.publisher} ${item.slug}`,
+      locale,
+    );
     return terms.every((term) => searchable.includes(term));
   });
-  const base =
-    locale === "tr" ? "https://www.shazeus.com/beceriler" : "https://www.shazeus.com/en/skills";
+  const number = new Intl.NumberFormat(locale);
+  const selectedKey = selected ? `${target}:${selected.slug}` : null;
 
-  function refresh() {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore keyboard focus when the catalog is visible again.
+  useLayoutEffect(() => {
+    if (selected || !selectedTrigger.current) return;
+    const trigger = selectedTrigger.current;
+    selectedTrigger.current = null;
+    if (trigger.isConnected) {
+      trigger.focus({ preventScroll: true });
+    } else {
+      searchInput.current?.focus();
+    }
+  }, [selected]);
+
+  async function refresh() {
+    const request = ++latestRequest.current;
     setCatalog("loading");
-    void market.list(locale).then(
-      (items) =>
-        setCatalog(
-          items.every((item) => typeof item.name === "string" && typeof item.publisher === "string")
-            ? items
-            : "failed",
-        ),
-      () => setCatalog("failed"),
-    );
+    const items = await market.list(locale).catch(() => null);
+    if (request !== latestRequest.current) return;
+    setCatalog(items ?? "failed");
   }
 
-  async function install(slug: string) {
-    const key = `${target}:${slug}`;
+  function resetPage() {
+    setVisible(pageSize);
+    listScroll.current?.scrollTo({ top: 0 });
+  }
+
+  function clearSearch() {
+    setQuery("");
+    resetPage();
+    searchInput.current?.focus();
+  }
+
+  function selectTarget(nextTarget: DesktopSkillTarget) {
+    setTarget(nextTarget);
+    if (filter === "installed") resetPage();
+  }
+
+  async function install(item: DesktopSkillMarketEntry) {
+    if (installInFlight.current) return;
+    installInFlight.current = true;
+    const key = `${target}:${item.slug}`;
     setPending(key);
-    const result = await market.install(slug, target).catch(() => ({ status: "failed" }) as const);
+    const result = await market
+      .install(item.slug, target)
+      .catch(() => ({ status: "failed" }) as const);
     setResults((current) => ({ ...current, [key]: result }));
+    installInFlight.current = false;
     setPending(null);
   }
 
   return (
     <Dialog
       onOpenChange={(open) => {
-        if (open) refresh();
+        if (open) {
+          selectedTrigger.current = null;
+          setSelected(null);
+          void refresh();
+        }
       }}
     >
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <DialogTrigger render={<SidebarMenuButton aria-label={gt`Open Skill Market`} />}>
-            <Layers3Icon />
-            <span>
-              <T>Skill Market</T>
-            </span>
-          </DialogTrigger>
-        </SidebarMenuItem>
-      </SidebarMenu>
-      <DialogPopup className="flex h-[min(44rem,85dvh)] w-full max-w-4xl flex-col overflow-hidden">
-        <div className="border-b border-border bg-linear-to-br from-primary/12 to-transparent px-5 pt-5 pb-4 sm:px-7 sm:pt-7">
-          <div className="flex items-center gap-3 pr-8">
-            <img src="/shazeus-black.svg" className="size-9 shrink-0 dark:invert" alt="" />
-            <div className="min-w-0">
-              <DialogTitle>
-                <T>Skill Market</T>
-              </DialogTitle>
-              <DialogDescription>
-                <T>Find a skill on Shazeus and install it in Codex or Claude Code.</T>
-              </DialogDescription>
-            </div>
+      <DialogTrigger
+        render={<SidebarMenuButton aria-label={copy.openMarket} tooltip={copy.title} />}
+      >
+        <Layers3Icon aria-hidden="true" />
+        <span>{copy.title}</span>
+      </DialogTrigger>
+      <DialogPopup
+        className="h-[min(46rem,calc(100dvh-3rem))] overflow-hidden sm:h-[min(46rem,85dvh)] sm:max-w-4xl"
+        initialFocus={(openType) => (openType === "touch" ? true : (searchInput.current ?? true))}
+        showCloseButton={false}
+      >
+        <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-linear-to-br from-primary/10 to-transparent px-4 py-4 pe-14 sm:gap-4 sm:px-7 sm:py-6 sm:pe-16">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background sm:size-12">
+            <img src="/shazeus-black.svg" className="size-6 dark:invert" alt="" />
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <div className="relative min-w-44 grow">
-              <InputGroup>
-                <InputGroupAddon>
-                  <SearchIcon aria-hidden="true" />
-                </InputGroupAddon>
-                <InputGroupInput
-                  type="search"
-                  aria-label={gt`Search skills`}
-                  placeholder={gt`Search skills`}
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setVisible(pageSize);
-                  }}
-                />
-              </InputGroup>
-            </div>
-            <div
-              role="group"
-              aria-label={gt`Install for`}
-              className="flex gap-1 rounded-lg border border-border p-0.5"
-            >
-              {targets.map((item) => (
-                <Button
-                  key={item}
-                  size="sm"
-                  variant={item === target ? "secondary" : "ghost"}
-                  aria-pressed={item === target}
-                  onClick={() => setTarget(item)}
-                >
-                  {item === "codex" ? "Codex" : "Claude Code"}
-                </Button>
-              ))}
-            </div>
+          <div className="min-w-0">
+            <DialogTitle>{copy.title}</DialogTitle>
+            <DialogDescription>{copy.description}</DialogDescription>
           </div>
-        </div>
-        <div
-          className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-7"
-          aria-busy={catalog === "loading"}
-        >
-          {catalog === "loading" ? (
-            <p role="status" className="py-8 text-sm text-muted-foreground">
-              <T>Loading skills…</T>
-            </p>
-          ) : catalog === "failed" ? (
-            <div className="flex items-center justify-between gap-4 py-8">
-              <p role="alert" className="text-sm">
-                <T>Could not load the Shazeus catalog.</T>
-              </p>
-              <Button variant="outline" size="sm" onClick={refresh}>
-                <T>Try again</T>
-              </Button>
-            </div>
-          ) : filtered.length === 0 ? (
-            <p role="status" className="py-8 text-sm text-muted-foreground">
-              <T>No matching skills.</T>
-            </p>
-          ) : (
-            <ul className="grid grid-flow-dense grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3 py-4">
-              {filtered.slice(0, visible).map((item) => {
-                const key = `${target}:${item.slug}`;
-                const result = results[key];
-                return (
-                  <li
-                    key={item.slug}
-                    className="group flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
-                  >
-                    <div className="min-w-0 space-y-2">
-                      <a
-                        href={`${base}/${item.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex max-w-full items-start gap-1.5 font-medium hover:underline"
+          <div className="absolute end-3 top-3">
+            <DialogClose aria-label={copy.close} render={<Button variant="ghost" size="icon" />}>
+              <XIcon aria-hidden="true" />
+            </DialogClose>
+          </div>
+        </header>
+
+        <div hidden={selected !== null} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-col gap-3 border-b border-border bg-background/40 px-4 py-3 sm:px-7">
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <InputGroup size="lg">
+                  <InputGroupAddon>
+                    <SearchIcon aria-hidden="true" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    ref={searchInput}
+                    type="search"
+                    aria-label={copy.search}
+                    placeholder={copy.search}
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      resetPage();
+                    }}
+                  />
+                  {query.length > 0 && (
+                    <InputGroupAddon align="inline-end">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={copy.clear}
+                        onClick={clearSearch}
                       >
-                        <span className="wrap-anywhere">{item.name}</span>
-                        <ArrowUpRightIcon className="size-3 shrink-0 text-muted-foreground" />
-                      </a>
-                      <SkillPublisher key={item.logo ?? item.publisher} item={item} />
-                    </div>
-                    <div className="flex min-h-7 flex-wrap items-center gap-2">
-                      {result?.status === "installed" ? (
-                        <p role="status" className="text-xs font-medium text-success-foreground">
-                          <T>Installed</T>
-                        </p>
-                      ) : result?.status === "exists" ? (
-                        <p role="status" className="text-xs text-muted-foreground">
-                          <T>Already exists</T>
-                        </p>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={pending !== null}
-                          onClick={() => void install(item.slug)}
-                        >
-                          <DownloadIcon />
-                          {pending === key ? <T>Installing…</T> : <T>Install</T>}
-                        </Button>
-                      )}
-                      {result?.status === "failed" ? (
-                        <p role="alert" className="text-xs text-destructive">
-                          <T>Installation failed</T>
-                        </p>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {filtered.length > visible ? (
-            <div className="flex justify-center py-4">
-              <Button variant="outline" onClick={() => setVisible((count) => count + pageSize)}>
-                <T>Show more skills</T>
+                        <XIcon aria-hidden="true" />
+                      </Button>
+                    </InputGroupAddon>
+                  )}
+                </InputGroup>
+              </div>
+              <Button
+                variant="outline"
+                size="icon-lg"
+                aria-label={copy.refresh}
+                aria-disabled={catalog === "loading"}
+                onClick={() => {
+                  if (catalog !== "loading") void refresh();
+                }}
+              >
+                {catalog === "loading" ? (
+                  <Spinner aria-hidden="true" />
+                ) : (
+                  <RefreshCwIcon aria-hidden="true" />
+                )}
               </Button>
             </div>
-          ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <ToggleGroup
+                aria-label={copy.filters}
+                size="sm"
+                value={[filter]}
+                onValueChange={(values) => {
+                  const nextFilter = values[0];
+                  if (nextFilter !== "all" && nextFilter !== "installed") return;
+                  setFilter(nextFilter);
+                  resetPage();
+                }}
+              >
+                <Toggle value="all">{copy.all}</Toggle>
+                <Toggle value="installed">
+                  {copy.installed}
+                  {installed.length > 0 && (
+                    <Badge variant="secondary" size="sm">
+                      {number.format(installed.length)}
+                    </Badge>
+                  )}
+                </Toggle>
+              </ToggleGroup>
+              <ProviderPicker copy={copy} target={target} onChange={selectTarget} />
+            </div>
+          </div>
+
+          <div
+            ref={listScroll}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-7"
+            aria-busy={catalog === "loading"}
+          >
+            {catalog === "loading" ? (
+              <Empty size="compact" role="status">
+                <Spinner aria-hidden="true" size="lg" tone="muted" />
+                <EmptyDescription>{copy.loading}</EmptyDescription>
+              </Empty>
+            ) : catalog === "failed" ? (
+              <Empty size="compact">
+                <EmptyHeader role="alert">
+                  <EmptyMedia variant="icon">
+                    <Layers3Icon aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>{copy.loadFailed}</EmptyTitle>
+                </EmptyHeader>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    searchInput.current?.focus();
+                    void refresh();
+                  }}
+                >
+                  {copy.retry}
+                </Button>
+              </Empty>
+            ) : filtered.length === 0 ? (
+              <Empty size="compact">
+                <EmptyHeader role="status">
+                  <EmptyMedia variant="icon">
+                    <SearchIcon aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {source.length > 0
+                      ? copy.noResults
+                      : filter === "installed"
+                        ? copy.noInstalls
+                        : copy.noCatalog}
+                  </EmptyTitle>
+                  {filter === "installed" && source.length === 0 && (
+                    <EmptyDescription>{copy.installHistory}</EmptyDescription>
+                  )}
+                </EmptyHeader>
+                {query.length > 0 && (
+                  <Button variant="outline" onClick={clearSearch}>
+                    {copy.clear}
+                  </Button>
+                )}
+              </Empty>
+            ) : (
+              <>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3 py-4">
+                  {filtered.slice(0, visible).map((item) => {
+                    const key = `${target}:${item.slug}`;
+                    return (
+                      <SkillCard
+                        key={item.slug}
+                        item={item}
+                        copy={copy}
+                        pending={pending === key}
+                        result={results[key]}
+                        onSelect={(trigger) => {
+                          selectedTrigger.current = trigger;
+                          setSelected(item);
+                        }}
+                      />
+                    );
+                  })}
+                </ul>
+                {filtered.length > visible && (
+                  <div className="flex justify-center pb-5">
+                    <Button
+                      variant="outline"
+                      onClick={() => setVisible((count) => count + pageSize)}
+                    >
+                      {copy.more}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border px-4 py-3 text-xs sm:px-7">
+            <span role="status" className="text-muted-foreground tabular-nums">
+              {typeof catalog !== "string" &&
+                copy.count(
+                  number.format(Math.min(visible, filtered.length)),
+                  number.format(filtered.length),
+                )}
+            </span>
+            <SourceLink href={base}>{copy.browseOnShazeus}</SourceLink>
+          </footer>
         </div>
-        <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground sm:px-7">
-          <T>Select a skill name to see its files on Shazeus.</T>
-        </div>
+
+        {selected && selectedKey && (
+          <SkillDetail
+            item={selected}
+            copy={copy}
+            target={target}
+            sourceUrl={`${base}/${encodeURIComponent(selected.slug)}`}
+            pending={pending === selectedKey}
+            otherInstallPending={pending !== null && pending !== selectedKey}
+            result={results[selectedKey]}
+            onBack={() => setSelected(null)}
+            onTargetChange={selectTarget}
+            onInstall={() => void install(selected)}
+          />
+        )}
       </DialogPopup>
     </Dialog>
   );
 }
 
-function SkillPublisher({ item }: { readonly item: DesktopSkillMarketEntry }) {
+function ProviderPicker({
+  copy,
+  target,
+  onChange,
+}: {
+  copy: SkillMarketCopy;
+  target: DesktopSkillTarget;
+  onChange: (target: DesktopSkillTarget) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span aria-hidden="true" className="text-xs font-medium text-muted-foreground">
+        {copy.target}
+      </span>
+      <ToggleGroup
+        aria-label={copy.target}
+        size="sm"
+        value={[target]}
+        onValueChange={(values) => {
+          const next = values[0];
+          if (next === "codex" || next === "claude") onChange(next);
+        }}
+      >
+        <Toggle value="codex">{providers.codex.name}</Toggle>
+        <Toggle value="claude">{providers.claude.name}</Toggle>
+      </ToggleGroup>
+    </div>
+  );
+}
+
+function SkillCard({
+  item,
+  copy,
+  pending,
+  result,
+  onSelect,
+}: {
+  item: DesktopSkillMarketEntry;
+  copy: SkillMarketCopy;
+  pending: boolean;
+  result: DesktopSkillMarketResult | undefined;
+  onSelect: (trigger: HTMLButtonElement) => void;
+}) {
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        className="group flex h-full min-h-24 w-full cursor-pointer flex-col items-start justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-3 text-start text-card-foreground outline-none hover:border-primary/55 hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        onClick={(event) => onSelect(event.currentTarget)}
+      >
+        <span className="flex w-full items-start justify-between gap-2">
+          <span className="min-w-0 wrap-anywhere text-sm font-semibold leading-snug">
+            {item.name}
+          </span>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+          />
+        </span>
+        <span className="flex w-full flex-wrap items-center justify-between gap-2">
+          <SkillPublisher key={item.logo ?? item.publisher} item={item} />
+          {pending ? (
+            <Badge variant="info" size="sm">
+              <Spinner aria-hidden="true" />
+              {copy.installing}
+            </Badge>
+          ) : result?.status === "installed" ? (
+            <Badge variant="success" size="sm">
+              <CheckIcon aria-hidden="true" />
+              {copy.installComplete}
+            </Badge>
+          ) : result?.status === "exists" ? (
+            <Badge variant="secondary" size="sm">
+              <FolderIcon aria-hidden="true" />
+              {copy.exists}
+            </Badge>
+          ) : null}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function focusHeading(element: HTMLHeadingElement | null) {
+  element?.focus({ preventScroll: true });
+}
+
+function SkillDetail({
+  item,
+  target,
+  copy,
+  sourceUrl,
+  pending,
+  otherInstallPending,
+  result,
+  onBack,
+  onTargetChange,
+  onInstall,
+}: {
+  item: DesktopSkillMarketEntry;
+  target: DesktopSkillTarget;
+  copy: SkillMarketCopy;
+  sourceUrl: string;
+  pending: boolean;
+  otherInstallPending: boolean;
+  result: DesktopSkillMarketResult | undefined;
+  onBack: () => void;
+  onTargetChange: (target: DesktopSkillTarget) => void;
+  onInstall: () => void;
+}) {
+  const destination = providers[target].directory;
+  const completed = result?.status === "installed" || result?.status === "exists";
+  const subtitle = item.title.trim() !== item.name.trim() ? item.title : "";
+  const resultStatus = useRef<HTMLDivElement>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep focus on the result when the install button leaves the dialog.
+  useLayoutEffect(() => {
+    if (completed && document.activeElement === document.body) {
+      resultStatus.current?.focus({ preventScroll: true });
+    }
+  }, [completed]);
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-both">
+      <div className="mx-auto grid max-w-[42rem] gap-5 px-4 py-5 sm:px-7 sm:py-6">
+        <div>
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            <ArrowLeftIcon aria-hidden="true" />
+            {copy.back}
+          </Button>
+        </div>
+        <div>
+          <h3
+            ref={focusHeading}
+            tabIndex={-1}
+            className="wrap-anywhere text-2xl font-semibold tracking-tight outline-none"
+          >
+            {item.name}
+          </h3>
+          {subtitle && (
+            <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{subtitle}</p>
+          )}
+        </div>
+        <dl className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <dt className="mb-1.5 text-xs font-medium text-muted-foreground">{copy.publisher}</dt>
+            <dd>
+              <SkillPublisher key={item.logo ?? item.publisher} item={item} />
+            </dd>
+          </div>
+          <div>
+            <dt className="sr-only">{copy.source}</dt>
+            <dd>
+              <SourceLink href={sourceUrl}>{copy.source}</SourceLink>
+            </dd>
+          </div>
+        </dl>
+        <div className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <ProviderPicker copy={copy} target={target} onChange={onTargetChange} />
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
+              {copy.installLocation}
+            </p>
+            <div className="flex min-w-0 items-start gap-2 rounded-lg border border-border bg-background/60 px-3 py-2">
+              <FolderIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              />
+              <code className="min-w-0 wrap-anywhere text-xs leading-5">
+                {destination}
+                {completed ? `/${result.folder}` : ""}
+              </code>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {completed ? (
+              <div
+                ref={resultStatus}
+                tabIndex={-1}
+                role="status"
+                className="space-y-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Badge variant={result.status === "installed" ? "success" : "secondary"}>
+                  {result.status === "installed" ? (
+                    <CheckIcon aria-hidden="true" />
+                  ) : (
+                    <FolderIcon aria-hidden="true" />
+                  )}
+                  {result.status === "installed" ? copy.installComplete : copy.exists}
+                </Badge>
+                {result.status === "exists" && (
+                  <p className="text-xs text-muted-foreground">{copy.existsExplanation}</p>
+                )}
+              </div>
+            ) : (
+              <>
+                <Button
+                  size="lg"
+                  aria-disabled={pending || otherInstallPending}
+                  aria-busy={pending}
+                  onClick={onInstall}
+                >
+                  {pending ? <Spinner aria-hidden="true" /> : <DownloadIcon aria-hidden="true" />}
+                  {pending ? copy.installing : copy.install}
+                </Button>
+                <span role="status" className="sr-only">
+                  {pending ? copy.installing : ""}
+                </span>
+                {otherInstallPending && (
+                  <span role="status" className="text-xs text-muted-foreground">
+                    {copy.otherInstall}
+                  </span>
+                )}
+                {!pending && result?.status === "failed" && (
+                  <span role="alert" className="text-xs text-destructive-foreground">
+                    {copy.installFailed}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SourceLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {children}
+      <ArrowUpRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+    </a>
+  );
+}
+
+function SkillPublisher({ item }: { item: DesktopSkillMarketEntry }) {
   const [imageFailed, setImageFailed] = useState(false);
   const initials = item.publisher
+    .trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((word) => word[0])
     .join("")
     .toUpperCase();
+
   return (
-    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+    <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
       {item.logo && !imageFailed ? (
         <img
           src={item.logo}
           alt=""
-          width={20}
-          height={20}
+          width={24}
+          height={24}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
-          className="size-5 shrink-0 rounded-md bg-muted object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+          className="size-6 shrink-0 rounded-md border border-border bg-muted object-cover"
         />
       ) : (
         <span
-          className="grid size-5 shrink-0 place-items-center rounded-md bg-muted text-2xs"
+          className="grid size-6 shrink-0 place-items-center rounded-md border border-border bg-muted font-semibold text-3xs"
           aria-hidden="true"
         >
           {initials}
         </span>
       )}
-      <span className="truncate">{item.publisher}</span>
-    </div>
+      <span className="min-w-0 truncate">{item.publisher}</span>
+    </span>
   );
 }

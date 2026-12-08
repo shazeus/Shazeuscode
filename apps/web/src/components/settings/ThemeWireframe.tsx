@@ -1,17 +1,19 @@
 import { cn } from "../../lib/utils";
+import type { PhotoThemeId } from "./themeGallery";
 import type { ThemeCardPreviewColors } from "./ThemePreviewCircles";
 
-function ThemeWireframePane({
-  colors,
-  clip,
-}: {
+type WireframePane = {
   colors: ThemeCardPreviewColors;
   clip?: "left" | "right" | undefined;
-}) {
+  photoId?: PhotoThemeId | undefined;
+};
+
+function ThemeWireframePane({ colors, clip, photoId }: WireframePane) {
   const line = "rgb(127 127 127 / 0.25)";
   return (
     <span
       className="absolute inset-0"
+      data-theme-library-card={photoId}
       style={
         clip === undefined
           ? undefined
@@ -24,6 +26,17 @@ function ThemeWireframePane({
       }
     >
       <span className="absolute inset-0" style={{ backgroundColor: colors.canvas }} />
+      {photoId ? (
+        <>
+          <span className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)]" />
+          <span
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(90deg, ${colors.canvas}, color-mix(in srgb, ${colors.canvas} 44%, transparent) 35%, transparent 100%)`,
+            }}
+          />
+        </>
+      ) : null}
       <span
         className="absolute inset-y-0 left-0 w-[22%]"
         style={{ backgroundColor: colors.sidebar, boxShadow: `inset -1px 0 0 ${line}` }}
@@ -110,7 +123,7 @@ export function ThemeWireframe({
   panes,
 }: {
   className?: string;
-  panes: ReadonlyArray<{ colors: ThemeCardPreviewColors; clip?: "left" | "right" }>;
+  panes: ReadonlyArray<WireframePane>;
 }) {
   return (
     <span
@@ -121,7 +134,7 @@ export function ThemeWireframe({
       )}
     >
       {panes.map((pane) => (
-        <ThemeWireframePane clip={pane.clip} colors={pane.colors} key={pane.clip ?? "pane"} />
+        <ThemeWireframePane key={pane.clip ?? "pane"} {...pane} />
       ))}
     </span>
   );

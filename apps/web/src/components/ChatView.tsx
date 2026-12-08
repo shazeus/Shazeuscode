@@ -17,6 +17,7 @@ import { configuredHostedAppUrl } from "../hostedPairing";
 import {
   announcedRun,
   isDetailBehindShell,
+  THREAD_STATUS_TEXT,
 } from "@t3tools/client-runtime/state/thread-activity-announcement";
 import {
   deriveAvailableRevertTurnCounts,
@@ -903,6 +904,7 @@ export default function ChatView(props: ChatViewProps) {
   ] = useState<Record<string, boolean>>({});
   const legendListRef = useRef<LegendListRef | null>(null);
   const conversationArea = workspaceAreaProps("conversation", 1, gt`Conversation`);
+  const [timelineNavigatorHost, setTimelineNavigatorHost] = useState<HTMLDivElement | null>(null);
   const [composerOverlayElement, setComposerOverlayElement] = useState<HTMLDivElement | null>(null);
   const [composerTimelineInset, setComposerTimelineInset] = useState(0);
   const composerTimelineInsetRef = useRef(0);
@@ -3620,8 +3622,21 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
+  // Secret requests live on the shell without a runtime request.
+  const timelineAwaitingUser =
+    activePendingApproval !== null
+      ? "approval"
+      : activePendingUserInput !== null || activeThreadShell?.hasPendingUserInput === true
+        ? "input"
+        : null;
+  const scrollToEndStatus =
+    timelineAwaitingUser ??
+    (isWorking && !activeEnvironmentUnavailable && !shownThreadSyncPhase && childInputNow === null
+      ? "working"
+      : null);
   const scrollToEndSummary =
     [
+      scrollToEndStatus === null ? null : messages(THREAD_STATUS_TEXT[scrollToEndStatus]),
       childInputNow?.waitingLabel ?? null,
       queuedRunCount === 0
         ? null
@@ -3906,6 +3921,7 @@ export default function ChatView(props: ChatViewProps) {
                 ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              {...(isServerThread ? { timelineNavigatorRef: setTimelineNavigatorHost } : {})}
             />
           </header>
         )}
@@ -3966,6 +3982,7 @@ export default function ChatView(props: ChatViewProps) {
                   onRespondToApproval={onRespondToApprovalStable}
                   canOperateThread={canOperateThread}
                   threadDetailRef={routeThreadDetailRef}
+                  timelineNavigatorHost={timelineNavigatorHost}
                   entriesInput={timelineEntriesInput}
                   draftEntries={isServerThread ? null : draftTimelineEntries}
                   activeThreadKey={activeThreadKey}
@@ -3984,15 +4001,7 @@ export default function ChatView(props: ChatViewProps) {
                   isWorking={isWorking}
                   runlessWorkActive={runlessWorkStartedAt !== null}
                   isCompacting={isCompacting}
-                  awaitingUser={
-                    activePendingApproval !== null
-                      ? "approval"
-                      : activePendingUserInput !== null ||
-                          // A secret request has no runtime request; the shell carries it.
-                          activeThreadShell?.hasPendingUserInput === true
-                        ? "input"
-                        : null
-                  }
+                  awaitingUser={timelineAwaitingUser}
                   awaitingRequestId={
                     activePendingApproval?.requestId ?? activePendingUserInput?.requestId ?? null
                   }

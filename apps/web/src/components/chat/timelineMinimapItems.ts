@@ -16,6 +16,7 @@ import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
 export interface TimelineMinimapItem {
   readonly id: string;
   readonly rowIndex: number;
+  readonly createdAt: string;
   readonly userText: string | null;
   readonly assistantText: string | null;
 }
@@ -33,6 +34,7 @@ export function deriveTimelineMinimapItems(
     items.push({
       id: row.id,
       rowIndex: index,
+      createdAt: row.message.createdAt,
       userText: isAttachmentOnlyBootstrapPrompt(row.message.text) ? "" : row.message.text,
       assistantText: resolveFinalAssistantTextForTurn(rows, index),
     });
@@ -123,6 +125,18 @@ function markdownMinimapPreview(
   return compact.length > 0 ? compact : null;
 }
 
+export function resolveTimelinePromptPreview(text: string | null): string | null {
+  return markdownMinimapPreview(
+    text === null
+      ? null
+      : assistantCitationsToPlainText(
+          replaceComposerContextReferences(text, (reference) => reference.label),
+        ),
+    // As the bubble reads it: a single `~` stays text.
+    { escapeHtml: true, singleTilde: false },
+  );
+}
+
 export function resolveTimelineMinimapPreview(
   item: TimelineMinimapItem | null,
 ): TimelineMinimapItem | null {
@@ -130,16 +144,7 @@ export function resolveTimelineMinimapPreview(
     ? null
     : {
         ...item,
-        // Before markdown parsing, which would reduce a citation link to "Assistant quote".
-        userText: markdownMinimapPreview(
-          item.userText === null
-            ? null
-            : assistantCitationsToPlainText(
-                replaceComposerContextReferences(item.userText, (reference) => reference.label),
-              ),
-          // As the bubble reads it: a single `~` stays text.
-          { escapeHtml: true, singleTilde: false },
-        ),
+        userText: resolveTimelinePromptPreview(item.userText),
         assistantText: markdownMinimapPreview(item.assistantText),
       };
 }
