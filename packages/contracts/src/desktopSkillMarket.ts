@@ -9,6 +9,7 @@ export const DesktopSkillMarketEntry = Schema.Struct({
   name: Schema.String,
   publisher: Schema.String,
   logo: Schema.NullOr(Schema.String),
+  category: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type DesktopSkillMarketEntry = typeof DesktopSkillMarketEntry.Type;
 

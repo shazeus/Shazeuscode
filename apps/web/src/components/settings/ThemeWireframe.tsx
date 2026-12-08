@@ -1,14 +1,17 @@
+import type { CSSProperties } from "react";
 import { cn } from "../../lib/utils";
+import type { ThemeAppearance } from "../../themePalette";
 import type { PhotoThemeId } from "./themeGallery";
 import type { ThemeCardPreviewColors } from "./ThemePreviewCircles";
 
 type WireframePane = {
+  appearance: ThemeAppearance;
   colors: ThemeCardPreviewColors;
   clip?: "left" | "right" | undefined;
   photoId?: PhotoThemeId | undefined;
 };
 
-function ThemeWireframePane({ colors, clip, photoId }: WireframePane) {
+function ThemeWireframePane({ appearance, colors, clip, photoId }: WireframePane) {
   const line = "rgb(127 127 127 / 0.25)";
   return (
     <span
@@ -27,15 +30,11 @@ function ThemeWireframePane({ colors, clip, photoId }: WireframePane) {
     >
       <span className="absolute inset-0" style={{ backgroundColor: colors.canvas }} />
       {photoId ? (
-        <>
-          <span className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)]" />
-          <span
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(90deg, ${colors.canvas}, color-mix(in srgb, ${colors.canvas} 44%, transparent) 35%, transparent 100%)`,
-            }}
-          />
-        </>
+        <span
+          className="absolute inset-0"
+          data-scode-wallpaper-preview={appearance}
+          style={{ "--scode-wallpaper-ink": colors.canvas } as CSSProperties}
+        />
       ) : null}
       <span
         className="absolute inset-y-0 left-0 w-[22%]"

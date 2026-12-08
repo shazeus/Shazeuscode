@@ -42,7 +42,6 @@ describe("workspace overview", () => {
     const local = deriveWorkspaceOverview({
       ...inputs,
       query: "mac calisma",
-      attentionOnly: false,
     });
     expect(local.matchingProjects).toEqual([localProject]);
     expect(local.threadRows.map((row) => row.project)).toEqual([localProject]);
@@ -50,16 +49,36 @@ describe("workspace overview", () => {
     const remote = deriveWorkspaceOverview({
       ...inputs,
       query: "sunucu yayin",
-      attentionOnly: false,
     });
     expect(remote.threadRows.map((row) => row.thread.id)).toEqual([remoteThread.id]);
     expect(remote.threadRows[0]?.project).toBe(remoteProject);
   });
 
   it("lists chats waiting on the user in the attention view and excludes archives", () => {
-    const { threadRows } = deriveWorkspaceOverview({ ...inputs, query: "", attentionOnly: true });
+    const { threadRows } = deriveWorkspaceOverview({ ...inputs, query: "", filter: "attention" });
     expect(threadRows.map(({ thread, status }) => [thread.id, status])).toEqual([
       [remoteThread.id, "input"],
     ]);
+  });
+
+  it("counts each status within the selected machine and matching search results", () => {
+    const local = deriveWorkspaceOverview({
+      ...inputs,
+      environmentId: localId,
+      query: "calisma",
+      filter: "running",
+    });
+    expect(local.matchingProjects).toEqual([localProject]);
+    expect(local.matchesByStatus).toEqual({ all: 1, running: 1, attention: 0 });
+    expect(local.threadRows.map(({ thread }) => thread.id)).toEqual([example.thread.id]);
+
+    const remote = deriveWorkspaceOverview({
+      ...inputs,
+      environmentId: remoteId,
+      query: "yayin",
+      filter: "running",
+    });
+    expect(remote.matchesByStatus).toEqual({ all: 1, running: 0, attention: 1 });
+    expect(remote.threadRows).toEqual([]);
   });
 });

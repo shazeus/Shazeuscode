@@ -125,6 +125,12 @@ import { forwardWheelToTimeline } from "./timelineMinimapWheel";
 import { TimelineMinimap } from "./TimelineMinimap";
 import { TimelineNavigator } from "./TimelineNavigator";
 import {
+  buildConversationTranscript,
+  hasConversationTranscriptText,
+  type ConversationTranscriptCopy,
+  type ConversationTranscriptSource,
+} from "./conversationTranscript";
+import {
   type TimelineRowSharedState,
   type TimelineRowActivityState,
   TimelineRowCtx,
@@ -365,6 +371,7 @@ interface MessagesTimelineProps {
   topFadeEnabled?: boolean;
   historyControls?: MessagesTimelineHistoryControls | undefined;
   timelineNavigatorHost?: HTMLDivElement | null;
+  transcriptSource?: ConversationTranscriptSource;
   findExpanded?: boolean;
   findQuery?: string;
   activeFindMatch?: ThreadFindMatch | null;
@@ -475,6 +482,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   topFadeEnabled = false,
   historyControls,
   timelineNavigatorHost,
+  transcriptSource,
 }: MessagesTimelineProps) {
   const windowsHost =
     useAtomValue(serverEnvironment.configValueAtom(activeThreadEnvironmentId))?.environment.platform
@@ -1690,6 +1698,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
       viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
     });
   });
+  const readTranscript = useStableCallback((copy: ConversationTranscriptCopy) =>
+    transcriptSource === undefined
+      ? null
+      : buildConversationTranscript({
+          rows,
+          source: transcriptSource,
+          workflowOpeningId: workflowOpening?.messageId,
+          copy,
+        }),
+  );
 
   if (showsEmptyState) {
     return (
@@ -1732,6 +1750,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
               timestampFormat={timestampFormat}
               historyControls={historyControls}
               onSelect={jumpToPrompt}
+              readTranscript={
+                transcriptSource && hasConversationTranscriptText(rows, workflowOpening?.messageId)
+                  ? readTranscript
+                  : undefined
+              }
             />,
             timelineNavigatorHost,
           )

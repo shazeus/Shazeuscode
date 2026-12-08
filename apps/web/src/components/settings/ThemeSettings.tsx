@@ -40,6 +40,7 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { PhotoWallpaperSetting } from "./PhotoWallpaperSetting";
 import { ThemeImportDialog } from "./ThemeImportDialog";
 import { useSearchableSetting } from "./settingsSearch";
 import { useThemeEditorStore } from "./themeEditorStore";
@@ -79,6 +80,7 @@ function ThemeGalleryGroup({
   return (
     <section aria-label={title} className="space-y-2.5">
       {showTitle ? <h4 className="text-sm font-medium text-foreground">{title}</h4> : null}
+      {photos ? <PhotoWallpaperSetting /> : null}
       <div
         className={cn(
           "grid gap-3",
@@ -732,6 +734,7 @@ export function ThemeLibrary({
   const wireframePane = (appearance: ThemeAppearance) => {
     const card = appearance === "light" ? lightCard : darkCard;
     return {
+      appearance,
       colors: previewColorsOf(card, appearance) ?? card.previews[0]!.colors,
       photoId: isPhotoTheme(card.id) ? card.id : undefined,
     };

@@ -10,6 +10,7 @@ import {
   type DesktopSkillTarget,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import skillCategorySnapshot from "./skillCategorySnapshot.json" with { type: "json" };
 
 const site = "https://www.shazeus.com";
 const slugPattern = /^[a-z0-9]+(?:-+[a-z0-9]+)*$/;
@@ -53,6 +54,14 @@ const decodeCatalog = Schema.decodeUnknownSync(
   Schema.Struct({ items: Schema.Array(DesktopSkillMarketEntry) }),
 );
 
+// Snapshot source: shazeus.com/beceriler and /en/skills (2026-12-08).
+// To refresh it, group the public market's slug/category pairs by localized label and match them against /api/skills.
+const categoryBySlug = new Map(
+  skillCategorySnapshot.flatMap(({ slugs, en, tr }) =>
+    slugs.map((slug) => [slug, { en, tr }] as const),
+  ),
+);
+
 function publisherLogo(logo: string | null): string | null {
   if (!logo) return null;
   const url = URL.parse(logo, site);
@@ -74,7 +83,14 @@ export async function listSkills(locale: "en" | "tr"): Promise<DesktopSkillMarke
   );
   return items
     .filter(({ slug }) => isSkillSlug(slug))
-    .map((item) => ({ ...item, logo: publisherLogo(item.logo) }));
+    .map((item) => ({
+      ...item,
+      logo: publisherLogo(item.logo),
+      category:
+        item.category === undefined
+          ? (categoryBySlug.get(item.slug)?.[locale] ?? null)
+          : item.category?.trim().normalize("NFC") || null,
+    }));
 }
 
 function isSafeSegment(segment: string): boolean {

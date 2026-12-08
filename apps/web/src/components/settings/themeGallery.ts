@@ -47,6 +47,9 @@ const galleryCopy = {
     applyLight: "Apply to light mode",
     applyDark: "Apply to dark mode",
     applyBoth: "Apply to both modes",
+    wallpaper: "Wallpaper intensity",
+    wallpaperScope: "Applies to photo themes on this device.",
+    wallpaperLevels: { hidden: "Off", subtle: "Subtle", standard: "Standard", vivid: "Vivid" },
   },
   tr: {
     all: "Tüm temalar",
@@ -66,6 +69,9 @@ const galleryCopy = {
     applyLight: "Açık moda uygula",
     applyDark: "Koyu moda uygula",
     applyBoth: "İki moda da uygula",
+    wallpaper: "Fotoğraf yoğunluğu",
+    wallpaperScope: "Bu cihazdaki fotoğraflı temalar için geçerlidir.",
+    wallpaperLevels: { hidden: "Kapalı", subtle: "Hafif", standard: "Standart", vivid: "Belirgin" },
   },
 };
 

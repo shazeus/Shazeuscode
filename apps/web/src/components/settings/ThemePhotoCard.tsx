@@ -123,7 +123,7 @@ export function ThemePhotoCard({
         <DialogPanel>
           <ThemeWireframe
             className="aspect-[16/10] max-h-[42vh] min-h-32"
-            panes={[{ colors, photoId }]}
+            panes={[{ appearance, colors, photoId }]}
           />
           <div aria-label={copy.previewMode} className="flex flex-wrap gap-2" role="group">
             {appearances.map((mode) => {

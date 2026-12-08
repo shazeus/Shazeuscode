@@ -12,27 +12,36 @@ import { normalizeSearchText } from "../lib/utils";
 
 const normalize = (value: string) => normalizeSearchText(value).replaceAll("ı", "i");
 
+export const workspaceThreadFilters = ["all", "running", "attention"] as const;
+export type WorkspaceThreadFilter = (typeof workspaceThreadFilters)[number];
+
 export function deriveWorkspaceOverview({
   projects,
   threads,
   delegatedUnderParent,
   environmentLabels,
+  environmentId = null,
   query,
-  attentionOnly,
+  filter = "all",
 }: {
   projects: ReadonlyArray<EnvironmentProject>;
   threads: ReadonlyArray<EnvironmentThreadShell>;
   delegatedUnderParent: ReadonlySet<string>;
   environmentLabels: ReadonlyMap<EnvironmentId, string>;
+  environmentId?: EnvironmentId | null;
   query: string;
-  attentionOnly: boolean;
+  filter?: WorkspaceThreadFilter;
 }) {
   const terms = normalize(query).split(" ").filter(Boolean);
   const matches = (...parts: string[]) => {
     const text = normalize(parts.join(" "));
     return terms.every((term) => text.includes(term));
   };
-  const activeProjects = projects.filter((project) => project.archivedAt == null);
+  const activeProjects = projects.filter(
+    (project) =>
+      project.archivedAt == null &&
+      (environmentId === null || project.environmentId === environmentId),
+  );
   const projectByKey = new Map(
     activeProjects.map((project) => [
       scopedProjectKey(scopeProjectRef(project.environmentId, project.id)),
@@ -46,8 +55,9 @@ export function deriveWorkspaceOverview({
         matches(project.title, environmentLabels.get(project.environmentId) ?? ""),
     )
     .toSorted((left, right) => left.title.localeCompare(right.title));
+  const matchesByStatus = { all: 0, running: 0, attention: 0 };
   const threadRows = sortThreads(
-    filterVisibleThreadListThreads(threads, { delegatedUnderParent }),
+    filterVisibleThreadListThreads(threads, { delegatedUnderParent, environmentId }),
     "updated_at",
   ).flatMap((thread) => {
     const project = projectByKey.get(
@@ -62,10 +72,14 @@ export function deriveWorkspaceOverview({
       status === "request" ||
       status === "failed" ||
       status === "limited";
-    return attentionOnly && !needsAttention
-      ? []
-      : [{ thread, project, status, environmentLabel, needsAttention }];
+    const isRunning = status === "working" || status === "preparing";
+    matchesByStatus.all++;
+    if (needsAttention) matchesByStatus.attention++;
+    if (isRunning) matchesByStatus.running++;
+    if ((filter === "attention" && !needsAttention) || (filter === "running" && !isRunning))
+      return [];
+    return [{ thread, project, status, environmentLabel, needsAttention, isRunning }];
   });
 
-  return { matchingProjects, threadRows, searching: terms.length > 0 };
+  return { matchingProjects, threadRows, matchesByStatus, searching: terms.length > 0 };
 }

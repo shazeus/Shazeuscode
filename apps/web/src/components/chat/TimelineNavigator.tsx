@@ -1,14 +1,20 @@
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { threadErrorText } from "@t3tools/client-runtime/state/threads";
-import { useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, HistoryIcon, ListIcon } from "lucide-react";
+import { useGT, useLocale, useMessages } from "gt-react";
+import { ChevronDownIcon, ClipboardCopyIcon, HistoryIcon, ListIcon } from "lucide-react";
 import { useState } from "react";
+import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import { formatDayAwareTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { toastManager } from "../ui/toast";
+import {
+  getConversationTranscriptCopy,
+  type ConversationTranscriptCopy,
+} from "./conversationTranscript";
 import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
 import { resolveTimelinePromptPreview, type TimelineMinimapItem } from "./timelineMinimapItems";
 
@@ -20,12 +26,15 @@ interface TimelineNavigatorProps {
   historyControls: MessagesTimelineHistoryControls | undefined;
   timestampFormat: TimestampFormat;
   onSelect: (item: TimelineMinimapItem) => void;
+  readTranscript?: ((copy: ConversationTranscriptCopy) => string | null) | undefined;
 }
 
 export function TimelineNavigator(props: TimelineNavigatorProps) {
   const gt = useGT();
   const label = gt`Conversation`;
-  if (props.items.length === 0 && !props.historyControls?.hasMoreHistory) return null;
+  if (props.items.length === 0 && !props.historyControls?.hasMoreHistory && !props.readTranscript) {
+    return null;
+  }
 
   return (
     <Menu>
@@ -54,9 +63,11 @@ function TimelineNavigatorItems({
   historyControls,
   timestampFormat,
   onSelect,
+  readTranscript,
 }: TimelineNavigatorProps) {
   const gt = useGT();
   const messages = useMessages();
+  const transcriptCopy = getConversationTranscriptCopy(useLocale());
   const [visibleCount, setVisibleCount] = useState(PROMPTS_PER_PAGE);
   const visibleItems = items.slice(-visibleCount).reverse();
   const showMore = items.length > visibleCount;
@@ -65,9 +76,34 @@ function TimelineNavigatorItems({
     const item = items.find((entry) => entry.id === id);
     if (item) onSelect(item);
   });
+  const copyTranscript = () => {
+    const markdown = readTranscript?.(transcriptCopy);
+    if (!markdown) {
+      toastManager.add({ type: "error", title: transcriptCopy.failed });
+      return;
+    }
+    void writeTextToClipboard(markdown).then(
+      () => toastManager.add({ type: "success", title: transcriptCopy.copied }),
+      (error: unknown) =>
+        toastManager.add({
+          type: "error",
+          title: transcriptCopy.failed,
+          description: error instanceof Error ? error.message : undefined,
+        }),
+    );
+  };
 
   return (
     <>
+      {readTranscript ? (
+        <>
+          <MenuItem density="touch" onClick={copyTranscript}>
+            <ClipboardCopyIcon aria-hidden />
+            <span className="min-w-0 wrap-anywhere">{transcriptCopy.action}</span>
+          </MenuItem>
+          {visibleItems.length > 0 || historyControls?.hasMoreHistory ? <MenuSeparator /> : null}
+        </>
+      ) : null}
       {visibleItems.map((item) => (
         <TimelineNavigatorItem
           key={item.id}

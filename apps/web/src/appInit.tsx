@@ -41,6 +41,7 @@ import {
 import { startDefaultThemeAdoption } from "./hooks/useDefaultTheme";
 import { startEnvironmentThemeRepaint } from "./hooks/useEnvironmentTheme";
 import { startThemeBackground } from "./themeBackground";
+import { startPhotoWallpaperPreference } from "./photoWallpaperPreference";
 import { readLocalStorageValue, subscribeLocalStorageKey } from "./hooks/useLocalStorage";
 import { startHostEnvironmentLookup } from "./state/primaryEnvironment";
 import {
@@ -74,6 +75,7 @@ import { resolveActiveThreadRouteRef, resolveThreadRouteTarget } from "./threadR
 /** Writes appearance settings onto the document, touching only the groups that changed. */
 function startClientAppearance(): void {
   const root = document.documentElement;
+  startPhotoWallpaperPreference(root);
   let applied: ClientSettings | null = null;
   let appliedSeparateFonts: boolean | null = null;
   const apply = () => {

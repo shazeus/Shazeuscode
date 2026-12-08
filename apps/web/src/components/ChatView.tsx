@@ -3983,6 +3983,20 @@ export default function ChatView(props: ChatViewProps) {
                   canOperateThread={canOperateThread}
                   threadDetailRef={routeThreadDetailRef}
                   timelineNavigatorHost={timelineNavigatorHost}
+                  {...(isServerThread &&
+                  !embedded &&
+                  activeThreadKey === routeThreadKey &&
+                  routeThreadDetailRef !== null &&
+                  serverProjection !== null
+                    ? {
+                        transcriptSource: {
+                          title: activeThread.title,
+                          history: serverThreadHistory,
+                          syncing: threadSyncPhase !== null || threadSyncError !== null,
+                          hasDeferredTurns: hasDeferredTurnWork,
+                        },
+                      }
+                    : {})}
                   entriesInput={timelineEntriesInput}
                   draftEntries={isServerThread ? null : draftTimelineEntries}
                   activeThreadKey={activeThreadKey}

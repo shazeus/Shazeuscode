@@ -6,6 +6,7 @@ import {
   ChevronRightIcon,
   DownloadIcon,
   FolderIcon,
+  FoldersIcon,
   Layers3Icon,
   RefreshCwIcon,
   SearchIcon,
@@ -30,6 +31,7 @@ import {
 } from "../ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { Spinner } from "../ui/spinner";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -37,6 +39,8 @@ import { skillMarketCopy, type SkillMarketCopy, type SkillMarketLocale } from ".
 
 const pageSize = 24;
 const emptyCatalog: readonly DesktopSkillMarketEntry[] = [];
+const allCategories = "all";
+const uncategorized = "uncategorized";
 const providers = {
   codex: { name: "Codex", directory: "~/.agents/skills" },
   claude: { name: "Claude Code", directory: "~/.claude/skills" },
@@ -48,6 +52,10 @@ function searchText(value: string, locale: SkillMarketLocale) {
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .replaceAll("ı", "i");
+}
+
+function skillCategoryKey(item: DesktopSkillMarketEntry) {
+  return item.category ? `category:${item.category}` : uncategorized;
 }
 
 export function SkillMarket() {
@@ -98,6 +106,7 @@ function SkillMarketDialog({
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<DesktopSkillTarget>("codex");
   const [filter, setFilter] = useState<"all" | "installed">("all");
+  const [categoryFilter, setCategoryFilter] = useState(allCategories);
   const [visible, setVisible] = useState(pageSize);
   const [selected, setSelected] = useState<DesktopSkillMarketEntry | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -114,14 +123,36 @@ function SkillMarketDialog({
   );
   const terms = searchText(query, locale).trim().split(/\s+/).filter(Boolean);
   const source = filter === "installed" ? installed : entries;
-  const filtered = source.filter((item) => {
+  const matchingSearch = source.filter((item) => {
     if (terms.length === 0) return true;
     const searchable = searchText(
-      `${item.name} ${item.title} ${item.publisher} ${item.slug}`,
+      `${item.name} ${item.title} ${item.publisher} ${item.slug} ${item.category ?? ""}`,
       locale,
     );
     return terms.every((term) => searchable.includes(term));
   });
+  const categoryLabels = new Map(
+    entries.map((item) => [skillCategoryKey(item), item.category ?? copy.uncategorized]),
+  );
+  const categories = [
+    { value: allCategories, label: copy.allCategories },
+    ...Array.from(categoryLabels, ([value, label]) => ({ value, label })).toSorted(
+      (a, b) =>
+        Number(a.value === uncategorized) - Number(b.value === uncategorized) ||
+        a.label.localeCompare(b.label, locale),
+    ),
+  ];
+  const activeCategory = categoryLabels.has(categoryFilter) ? categoryFilter : allCategories;
+  const categoryCounts = new Map<string, number>();
+  for (const item of matchingSearch) {
+    const key = skillCategoryKey(item);
+    categoryCounts.set(key, (categoryCounts.get(key) ?? 0) + 1);
+  }
+  categoryCounts.set(allCategories, matchingSearch.length);
+  const filtered =
+    activeCategory === allCategories
+      ? matchingSearch
+      : matchingSearch.filter((item) => skillCategoryKey(item) === activeCategory);
   const number = new Intl.NumberFormat(locale);
   const selectedKey = selected ? `${target}:${selected.slug}` : null;
 
@@ -143,6 +174,11 @@ function SkillMarketDialog({
     const items = await market.list(locale).catch(() => null);
     if (request !== latestRequest.current) return;
     setCatalog(items ?? "failed");
+    if (items) {
+      setCategoryFilter((current) =>
+        items.some((item) => skillCategoryKey(item) === current) ? current : allCategories,
+      );
+    }
   }
 
   function resetPage() {
@@ -154,6 +190,11 @@ function SkillMarketDialog({
     setQuery("");
     resetPage();
     searchInput.current?.focus();
+  }
+
+  function selectCategory(nextCategory: string) {
+    setCategoryFilter(nextCategory);
+    resetPage();
   }
 
   function selectTarget(nextTarget: DesktopSkillTarget) {
@@ -212,8 +253,8 @@ function SkillMarketDialog({
 
         <div hidden={selected !== null} className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-3 border-b border-border bg-background/40 px-4 py-3 sm:px-7">
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_13rem]">
+              <div className="min-w-0">
                 <InputGroup size="lg">
                   <InputGroupAddon>
                     <SearchIcon aria-hidden="true" />
@@ -258,6 +299,35 @@ function SkillMarketDialog({
                   <RefreshCwIcon aria-hidden="true" />
                 )}
               </Button>
+              <div className="col-span-2 min-w-0 sm:col-span-1">
+                <Select
+                  items={categories}
+                  value={activeCategory}
+                  disabled={entries.length === 0}
+                  onValueChange={(value) => {
+                    if (value !== null) selectCategory(value);
+                  }}
+                >
+                  <SelectTrigger aria-label={copy.category} size="lg">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <FoldersIcon aria-hidden="true" />
+                      <SelectValue />
+                    </span>
+                  </SelectTrigger>
+                  <SelectPopup align="end" alignItemWithTrigger={false}>
+                    {categories.map(({ value, label }) => (
+                      <SelectItem key={value} value={value} label={label}>
+                        <span className="flex items-center justify-between gap-4">
+                          <span className="wrap-anywhere">{label}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {number.format(categoryCounts.get(value) ?? 0)}
+                          </span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <ToggleGroup
@@ -330,11 +400,24 @@ function SkillMarketDialog({
                     <EmptyDescription>{copy.installHistory}</EmptyDescription>
                   )}
                 </EmptyHeader>
-                {query.length > 0 && (
-                  <Button variant="outline" onClick={clearSearch}>
-                    {copy.clear}
-                  </Button>
-                )}
+                <div className="flex flex-wrap justify-center gap-2">
+                  {query.length > 0 && (
+                    <Button variant="outline" onClick={clearSearch}>
+                      {copy.clear}
+                    </Button>
+                  )}
+                  {activeCategory !== allCategories && source.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        selectCategory(allCategories);
+                        searchInput.current?.focus();
+                      }}
+                    >
+                      {copy.clearCategory}
+                    </Button>
+                  )}
+                </div>
               </Empty>
             ) : (
               <>
@@ -452,8 +535,11 @@ function SkillCard({
         onClick={(event) => onSelect(event.currentTarget)}
       >
         <span className="flex w-full items-start justify-between gap-2">
-          <span className="min-w-0 wrap-anywhere text-sm font-semibold leading-snug">
-            {item.name}
+          <span className="grid min-w-0 gap-1">
+            <span className="wrap-anywhere text-sm font-semibold leading-snug">{item.name}</span>
+            {item.category && (
+              <span className="wrap-anywhere text-xs text-muted-foreground">{item.category}</span>
+            )}
           </span>
           <ChevronRightIcon
             aria-hidden="true"
@@ -544,20 +630,23 @@ function SkillDetail({
             <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        <dl className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <dt className="mb-1.5 text-xs font-medium text-muted-foreground">{copy.publisher}</dt>
-            <dd>
-              <SkillPublisher key={item.logo ?? item.publisher} item={item} />
-            </dd>
-          </div>
-          <div>
-            <dt className="sr-only">{copy.source}</dt>
-            <dd>
-              <SourceLink href={sourceUrl}>{copy.source}</SourceLink>
-            </dd>
-          </div>
-        </dl>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <dl className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <dt className="mb-1.5 text-xs font-medium text-muted-foreground">{copy.publisher}</dt>
+              <dd>
+                <SkillPublisher key={item.logo ?? item.publisher} item={item} />
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="mb-1.5 text-xs font-medium text-muted-foreground">{copy.category}</dt>
+              <dd className="flex min-h-6 items-center wrap-anywhere text-xs">
+                {item.category ?? copy.uncategorized}
+              </dd>
+            </div>
+          </dl>
+          <SourceLink href={sourceUrl}>{copy.source}</SourceLink>
+        </div>
         <div className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
           <ProviderPicker copy={copy} target={target} onChange={onTargetChange} />
           <div>
