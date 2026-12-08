@@ -8,6 +8,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { afterAll, assert, describe, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
@@ -16,6 +17,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 
 import { createDevRunnerEnv, resolveModePortOffsets, runDevRunnerWithInput } from "./dev-runner.ts";
+import { acquireDevRunnerLock } from "./lib/dev-runner-lock.ts";
 
 const emptyConfigLayer = ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }));
 const netServiceLayer = Layer.succeed(NetService.NetService, {
@@ -188,6 +190,60 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
   });
 
   describe("runDevRunnerWithInput", () => {
+    it.effect.each(["dev:desktop", "dev:server"] as const)(
+      "only reuses an existing %s state owner when it is a desktop runner",
+      (ownerMode) =>
+        Effect.scoped(
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            const path = yield* Path.Path;
+            const t3Home = yield* fs.makeTempDirectoryScoped();
+            yield* acquireDevRunnerLock(
+              path.join(t3Home, "userdata"),
+              `pid 1, ${ownerMode}, server port 13773, web port 5733`,
+            );
+            const launch = (reuseDesktopSession: boolean, port?: number) =>
+              Effect.scoped(
+                runDevRunnerWithInput({
+                  ...devServerInput,
+                  mode: "dev:desktop",
+                  t3Home,
+                  port,
+                  runArgs: [],
+                  reuseDesktopSession,
+                }),
+              ).pipe(
+                Effect.provide(
+                  Layer.mergeAll(
+                    emptyConfigLayer,
+                    netServiceLayer,
+                    Layer.succeed(
+                      ChildProcessSpawner.ChildProcessSpawner,
+                      ChildProcessSpawner.make(() => assert.fail("spawned a second dev runner")),
+                    ),
+                  ),
+                ),
+              );
+            if (ownerMode === "dev:desktop") {
+              yield* launch(true);
+              assert.equal(
+                (yield* launch(true, 13_790).pipe(Effect.flip))._tag,
+                "DevRunnerStateDirInUseError",
+              );
+            } else {
+              assert.equal(
+                (yield* launch(true).pipe(Effect.flip))._tag,
+                "DevRunnerStateDirInUseError",
+              );
+            }
+            assert.equal(
+              (yield* launch(false).pipe(Effect.flip))._tag,
+              "DevRunnerStateDirInUseError",
+            );
+          }),
+        ),
+    );
+
     it.effect("expands a home-relative T3 home the way the server does", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;

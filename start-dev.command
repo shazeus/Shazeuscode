@@ -17,4 +17,7 @@ if [[ ! -x node_modules/.bin/vp ]]; then
 fi
 
 export T3CODE_WEB_SOURCEMAP="${T3CODE_WEB_SOURCEMAP:-0}"
+if [[ $# -eq 0 ]]; then
+  set -- --reuse-desktop-session
+fi
 exec pnpm exec vp run dev:desktop --home-dir .t3 --no-seed "$@"

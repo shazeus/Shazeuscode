@@ -19,6 +19,7 @@ import {
 } from "../channels.ts";
 
 let catalogForFolderOpening: readonly Pick<DesktopSkillMarketEntry, "slug" | "name">[] = [];
+let latestCatalogRequest = 0;
 
 class SkillCatalogUnavailable extends Schema.TaggedError<SkillCatalogUnavailable>()(
   "SkillCatalogUnavailable",
@@ -30,12 +31,15 @@ export const listMarketSkills = makeIpcMethod({
   payload: Schema.Literals(["en", "tr"]),
   result: Schema.Array(DesktopSkillMarketEntry),
   handler: Effect.fn("desktop.skillMarket.list")(function* (locale) {
+    const request = ++latestCatalogRequest;
     const { homeDirectory } = yield* DesktopEnvironment;
     const items = yield* Effect.tryPromise({
       try: () => listSkills(locale, homeDirectory),
       catch: () => new SkillCatalogUnavailable(),
     });
-    catalogForFolderOpening = items.map(({ slug, name }) => ({ slug, name }));
+    if (request === latestCatalogRequest) {
+      catalogForFolderOpening = items.map(({ slug, name }) => ({ slug, name }));
+    }
     return items;
   }),
 });

@@ -2,6 +2,7 @@ import type { DesktopSkillMarketEntry } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   allSkills,
+  retainSkillCategory,
   searchSkills,
   skillCategoryKey,
   skillPublisherKey,
@@ -35,6 +36,24 @@ const report = {
 const catalog = [editor, workflow, report];
 
 describe("Skill Market search", () => {
+  it("retains a translated category by matching its previous skills across locales", () => {
+    const translatedEditor = { ...editor, category: "Writing" };
+    const translatedReport = { ...report, category: "Writing" };
+    const choice = skillCategoryKey(editor);
+    expect(retainSkillCategory(choice, catalog, [translatedEditor, translatedReport], true)).toBe(
+      skillCategoryKey(translatedEditor),
+    );
+    expect(retainSkillCategory(choice, catalog, [translatedEditor], false)).toBe(allSkills);
+    expect(
+      retainSkillCategory(
+        choice,
+        catalog,
+        [translatedEditor, { ...report, category: "Reports" }],
+        true,
+      ),
+    ).toBe(allSkills);
+  });
+
   it("matches the exact publisher in addition to category and normalized search terms", () => {
     const result = searchSkills(catalog, {
       query: "  ICERIK   YAZIM  ",

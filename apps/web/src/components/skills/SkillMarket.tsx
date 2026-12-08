@@ -17,7 +17,7 @@ import {
   XIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Ref } from "react";
 import type {
   DesktopSkillMarket,
   DesktopSkillMarketEntry,
@@ -45,7 +45,13 @@ import { Spinner } from "../ui/spinner";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { skillMarketCopy, type SkillMarketCopy, type SkillMarketLocale } from "./skillMarketCopy";
 import {
+  retainSkillInstallResults,
+  skillInstallResult,
+  type SkillInstallResults,
+} from "./skillMarketInventory";
+import {
   allSkills,
+  retainSkillCategory,
   searchSkills,
   skillCategoryKey,
   skillPublisherKey,
@@ -63,15 +69,6 @@ const providers = {
   codex: { name: "Codex", directory: "~/.agents/skills" },
   claude: { name: "Claude Code", directory: "~/.claude/skills" },
 } satisfies Record<DesktopSkillTarget, { name: string; directory: string }>;
-
-function skillInstallResult(
-  item: DesktopSkillMarketEntry,
-  target: DesktopSkillTarget,
-  attempt: DesktopSkillMarketResult | undefined,
-): DesktopSkillMarketResult | undefined {
-  const localFolder = item.localInstalls?.[target];
-  return localFolder ? { status: "installed", folder: localFolder } : attempt;
-}
 
 export function openSkillMarket() {
   if (
@@ -128,9 +125,13 @@ function SkillMarketDialog({
   base: string;
   copy: SkillMarketCopy;
 }) {
-  const [catalog, setCatalog] = useState<readonly DesktopSkillMarketEntry[] | "loading" | "failed">(
-    "loading",
-  );
+  const [catalog, setCatalog] = useState<{
+    entries: readonly DesktopSkillMarketEntry[];
+    locale: SkillMarketLocale;
+  } | null>(null);
+  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [marketOpen, setMarketOpen] = useState(false);
+  const [refreshRevision, setRefreshRevision] = useState(0);
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<DesktopSkillTarget>("codex");
   const [filter, setFilter] = useState<"all" | "favorites" | "installed">("all");
@@ -142,17 +143,20 @@ function SkillMarketDialog({
   const [categoryFilter, setCategoryFilter] = useState(allSkills);
   const [publisherFilter, setPublisherFilter] = useState(allSkills);
   const [visible, setVisible] = useState(pageSize);
-  const [selected, setSelected] = useState<DesktopSkillMarketEntry | null>(null);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
-  const [results, setResults] = useState<Partial<Record<string, DesktopSkillMarketResult>>>({});
+  const [results, setResults] = useState<SkillInstallResults>({});
   const searchInput = useRef<HTMLInputElement>(null);
+  const categoryTrigger = useRef<HTMLButtonElement>(null);
+  const restoreCategoryFocus = useRef(false);
   const favoritesFilter = useRef<HTMLButtonElement>(null);
   const listScroll = useRef<HTMLDivElement>(null);
   const selectedTrigger = useRef<HTMLButtonElement | null>(null);
-  const latestRequest = useRef(0);
   const installInFlight = useRef(false);
+  const refreshAfterInstall = useRef(false);
 
-  const entries = typeof catalog === "string" ? emptyCatalog : catalog;
+  const entries = catalog?.entries ?? emptyCatalog;
+  const loading = catalogStatus === "loading";
   const favoriteIds = new Set(favoriteSlugs);
   const favorites = entries.filter((item) => favoriteIds.has(item.slug));
   const hasLocalInventory = entries.some((item) => item.localInstalls !== undefined);
@@ -200,6 +204,7 @@ function SkillMarketDialog({
     publisher: activePublisher,
   });
   const number = new Intl.NumberFormat(locale);
+  const selected = entries.find((item) => item.slug === selectedSlug);
   const selectedKey = selected ? `${target}:${selected.slug}` : null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore keyboard focus when the catalog is visible again.
@@ -214,22 +219,69 @@ function SkillMarketDialog({
     }
   }, [selected]);
 
-  async function refresh() {
-    if (installInFlight.current) return;
-    const request = ++latestRequest.current;
-    setCatalog("loading");
-    const items = await market.list(locale).catch(() => null);
-    if (request !== latestRequest.current) return;
-    setCatalog(items ?? "failed");
-    if (items) {
-      if (items.some((item) => item.localInstalls !== undefined)) setResults({});
-      setCategoryFilter((current) =>
-        items.some((item) => skillCategoryKey(item) === current) ? current : allSkills,
-      );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore focus when a localized category menu replaces its previous options.
+  useLayoutEffect(() => {
+    if (restoreCategoryFocus.current) {
+      restoreCategoryFocus.current = false;
+      categoryTrigger.current?.focus({ preventScroll: true });
+    }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The category trigger is replaced when the loaded catalog's locale changes.
+  }, [catalog?.locale]);
+
+  const acceptCatalog = useEffectEvent(
+    (items: readonly DesktopSkillMarketEntry[] | null, requestedLocale: SkillMarketLocale) => {
+      if (!marketOpen || locale !== requestedLocale) return;
+      if (items === null) {
+        setCatalogStatus("failed");
+        return;
+      }
+      const localeChanged = catalog?.locale !== requestedLocale;
+      if (localeChanged && categoryTrigger.current) {
+        const focused = document.activeElement;
+        const popupId = categoryTrigger.current.getAttribute("aria-controls");
+        restoreCategoryFocus.current =
+          focused === categoryTrigger.current ||
+          !!(popupId && document.getElementById(popupId)?.contains(focused));
+      }
+      setResults((current) => retainSkillInstallResults(entries, items, current));
+      setCategoryFilter((current) => retainSkillCategory(current, entries, items, localeChanged));
       setPublisherFilter((current) =>
         items.some((item) => skillPublisherKey(item) === current) ? current : allSkills,
       );
+      setSelectedSlug((current) => (items.some((item) => item.slug === current) ? current : null));
+      setCatalog({ entries: items, locale: requestedLocale });
+      setCatalogStatus("ready");
+    },
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch the desktop catalog whenever the open market's locale or refresh request changes.
+  useEffect(() => {
+    if (!marketOpen) return;
+    if (installInFlight.current) {
+      refreshAfterInstall.current = true;
+      return;
     }
+    refreshAfterInstall.current = false;
+    setCatalogStatus("loading");
+    let retired = false;
+    void market.list(locale).then(
+      (items) => {
+        if (!retired) acceptCatalog(items, locale);
+      },
+      () => {
+        if (!retired) acceptCatalog(null, locale);
+      },
+    );
+    return () => {
+      retired = true;
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Each refresh click requests another catalog read.
+  }, [market, marketOpen, locale, refreshRevision]);
+
+  function refresh() {
+    if (loading || installInFlight.current) return;
+    setCatalogStatus("loading");
+    setRefreshRevision((revision) => revision + 1);
   }
 
   function resetPage() {
@@ -265,7 +317,7 @@ function SkillMarketDialog({
   }
 
   async function install(item: DesktopSkillMarketEntry) {
-    if (installInFlight.current || catalog === "loading") return;
+    if (installInFlight.current || loading) return;
     installInFlight.current = true;
     const key = `${target}:${item.slug}`;
     setPending(key);
@@ -275,16 +327,17 @@ function SkillMarketDialog({
     setResults((current) => ({ ...current, [key]: result }));
     installInFlight.current = false;
     setPending(null);
+    if (refreshAfterInstall.current) refresh();
   }
 
   return (
     <Dialog
       handle={skillMarketDialog}
       onOpenChange={(open) => {
+        setMarketOpen(open);
         if (open) {
           selectedTrigger.current = null;
-          setSelected(null);
-          void refresh();
+          setSelectedSlug(null);
         }
       }}
     >
@@ -301,7 +354,7 @@ function SkillMarketDialog({
         initialFocus={(openType) => (openType === "touch" ? true : (searchInput.current ?? true))}
         showCloseButton={false}
       >
-        <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-linear-to-br from-primary/10 to-transparent px-4 py-4 pe-14 sm:gap-4 sm:px-7 sm:py-6 sm:pe-16">
+        <header className="flex shrink-0 items-center gap-3 border-b border-border bg-linear-to-br from-primary/10 to-transparent px-4 py-4 sm:gap-4 sm:px-7 sm:py-6">
           <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-background sm:size-12">
             <img src="/shazeus-black.svg" className="size-6 dark:invert" alt="" />
           </div>
@@ -309,16 +362,39 @@ function SkillMarketDialog({
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>{copy.description}</DialogDescription>
           </div>
-          <div className="absolute end-3 top-3">
+          <div className="ms-auto flex shrink-0 items-center gap-1 self-start">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={copy.refresh}
+              aria-disabled={loading || pending !== null}
+              onClick={refresh}
+            >
+              {loading ? <Spinner aria-hidden="true" /> : <RefreshCwIcon aria-hidden="true" />}
+            </Button>
             <DialogClose aria-label={copy.close} render={<Button variant="ghost" size="icon" />}>
               <XIcon aria-hidden="true" />
             </DialogClose>
           </div>
         </header>
 
-        <div hidden={selected !== null} className="flex min-h-0 flex-1 flex-col">
+        {catalog && (
+          <span role="status" className="sr-only">
+            {loading && copy.refreshing}
+          </span>
+        )}
+        {catalog && catalogStatus === "failed" && (
+          <p
+            role="status"
+            className="shrink-0 border-b border-border px-4 py-2 text-xs text-muted-foreground sm:px-7"
+          >
+            {copy.refreshFailed}
+          </p>
+        )}
+
+        <div hidden={Boolean(selected)} className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-3 border-b border-border bg-background/40 px-4 py-3 sm:px-7">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,24rem)]">
+            <div className="grid items-center gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
               <div className="min-w-0">
                 <InputGroup size="lg">
                   <InputGroupAddon>
@@ -349,23 +425,10 @@ function SkillMarketDialog({
                   )}
                 </InputGroup>
               </div>
-              <Button
-                variant="outline"
-                size="icon-lg"
-                aria-label={copy.refresh}
-                aria-disabled={catalog === "loading" || pending !== null}
-                onClick={() => {
-                  if (catalog !== "loading") void refresh();
-                }}
-              >
-                {catalog === "loading" ? (
-                  <Spinner aria-hidden="true" />
-                ) : (
-                  <RefreshCwIcon aria-hidden="true" />
-                )}
-              </Button>
-              <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 md:col-span-1">
+              <div className="grid min-w-0 grid-cols-2 gap-2">
                 <CatalogFacet
+                  key={catalog?.locale}
+                  triggerRef={categoryTrigger}
                   label={copy.category}
                   icon={FoldersIcon}
                   options={categories}
@@ -430,14 +493,14 @@ function SkillMarketDialog({
           <div
             ref={listScroll}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-7"
-            aria-busy={catalog === "loading"}
+            aria-busy={!catalog && loading}
           >
-            {catalog === "loading" ? (
+            {!catalog && loading ? (
               <Empty size="compact" role="status">
                 <Spinner aria-hidden="true" size="lg" tone="muted" />
                 <EmptyDescription>{copy.loading}</EmptyDescription>
               </Empty>
-            ) : catalog === "failed" ? (
+            ) : !catalog ? (
               <Empty size="compact">
                 <EmptyHeader role="alert">
                   <EmptyMedia variant="icon">
@@ -449,7 +512,7 @@ function SkillMarketDialog({
                   variant="outline"
                   onClick={() => {
                     searchInput.current?.focus();
-                    void refresh();
+                    refresh();
                   }}
                 >
                   {copy.retry}
@@ -541,7 +604,7 @@ function SkillMarketDialog({
                         }}
                         onSelect={(trigger) => {
                           selectedTrigger.current = trigger;
-                          setSelected(item);
+                          setSelectedSlug(item.slug);
                         }}
                       />
                     );
@@ -563,7 +626,7 @@ function SkillMarketDialog({
 
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border px-4 py-3 text-xs sm:px-7">
             <span role="status" className="text-muted-foreground tabular-nums">
-              {typeof catalog !== "string" &&
+              {catalog &&
                 copy.count(
                   number.format(Math.min(visible, filtered.length)),
                   number.format(filtered.length),
@@ -581,10 +644,14 @@ function SkillMarketDialog({
             sourceUrl={`${base}/${encodeURIComponent(selected.slug)}`}
             pending={pending === selectedKey}
             otherInstallPending={pending !== null && pending !== selectedKey}
+            refreshing={loading}
+            inventoryUnavailable={
+              selected.localInstalls !== undefined && selected.localInstalls[target] === undefined
+            }
             result={skillInstallResult(selected, target, results[selectedKey])}
             favorite={favoriteIds.has(selected.slug)}
             onToggleFavorite={() => toggleFavorite(selected.slug)}
-            onBack={() => setSelected(null)}
+            onBack={() => setSelectedSlug(null)}
             onTargetChange={selectTarget}
             onInstall={() => void install(selected)}
             openInstalledFolder={market.openInstalledFolder}
@@ -596,6 +663,7 @@ function SkillMarketDialog({
 }
 
 function CatalogFacet({
+  triggerRef,
   label,
   icon: Icon,
   options,
@@ -605,6 +673,7 @@ function CatalogFacet({
   disabled,
   onChange,
 }: {
+  triggerRef?: Ref<HTMLButtonElement>;
   label: string;
   icon: LucideIcon;
   options: Array<{ value: string; label: string }>;
@@ -623,7 +692,7 @@ function CatalogFacet({
         if (nextValue !== null) onChange(nextValue);
       }}
     >
-      <SelectTrigger aria-label={label} size="lg" className="min-w-0">
+      <SelectTrigger ref={triggerRef} aria-label={label} size="lg" className="min-w-0">
         <span className="flex min-w-0 items-center gap-2">
           <Icon aria-hidden="true" />
           <SelectValue />
@@ -791,6 +860,8 @@ function SkillDetail({
   sourceUrl,
   pending,
   otherInstallPending,
+  refreshing,
+  inventoryUnavailable,
   result,
   favorite,
   onToggleFavorite,
@@ -805,6 +876,8 @@ function SkillDetail({
   sourceUrl: string;
   pending: boolean;
   otherInstallPending: boolean;
+  refreshing: boolean;
+  inventoryUnavailable: boolean;
   result: DesktopSkillMarketResult | undefined;
   favorite: boolean;
   onToggleFavorite: () => void;
@@ -888,6 +961,11 @@ function SkillDetail({
               </code>
             </div>
           </div>
+          {inventoryUnavailable && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {copy.installCheckPartial}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {completed ? (
               <>
@@ -921,7 +999,7 @@ function SkillDetail({
               <>
                 <Button
                   size="lg"
-                  aria-disabled={pending || otherInstallPending}
+                  aria-disabled={pending || otherInstallPending || refreshing}
                   aria-busy={pending}
                   onClick={onInstall}
                 >

@@ -756,6 +756,7 @@ interface DevRunnerCliInput {
   readonly port: number | undefined;
   readonly devUrl: URL | undefined;
   readonly dryRun: boolean;
+  readonly reuseDesktopSession?: boolean | undefined;
   readonly share: boolean;
   readonly seed?: boolean | undefined;
   readonly built: boolean;
@@ -836,7 +837,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
       : "";
   const baseDir = env.T3CODE_HOME ?? (yield* DEFAULT_T3_HOME);
 
-  yield* Effect.logInfo(
+  const logSelection = Effect.logInfo(
     `[dev-runner] mode=${input.mode} source=${source}${selectionSuffix} serverPort=${String(env.T3CODE_PORT)} webPort=${String(env.PORT)} baseDir=${baseDir}`,
   );
 
@@ -844,17 +845,39 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
   // replace, then tear down, whatever mapping the port already had — a
   // surprising side effect from a command documented as inert.
   if (input.dryRun) {
+    yield* logSelection;
     return;
   }
 
   // Same state directory as the server's deriveServerPaths, so `dev:web` (no server) skips it.
   if (input.mode !== "dev:web") {
     const path = yield* Path.Path;
-    yield* acquireDevRunnerLock(
+    const shouldStart = yield* acquireDevRunnerLock(
       env.T3CODE_HOME ? path.join(env.T3CODE_HOME, "userdata") : path.join(baseDir, "dev"),
       `pid ${String(process.pid)}, ${input.mode}, server port ${String(env.T3CODE_PORT)}, web port ${String(env.PORT)}`,
+    ).pipe(
+      Effect.as(true),
+      Effect.catchTags({
+        DevRunnerStateDirInUseError: (error) => {
+          if (
+            input.mode !== "dev:desktop" ||
+            !input.reuseDesktopSession ||
+            input.port !== undefined ||
+            input.devUrl !== undefined ||
+            input.runArgs.length > 0 ||
+            !/^pid \d+, dev:desktop, server port \d+, web port \d+$/u.test(error.owner)
+          ) {
+            return Effect.fail(error);
+          }
+          return Effect.logInfo(
+            "Shazeuscode (Dev) oturumu zaten çalışıyor. Açık uygulama penceresini kullanabilir, oturumun durumunu ilk Terminal penceresinden görebilirsin.",
+          ).pipe(Effect.as(false));
+        },
+      }),
     );
+    if (!shouldStart) return;
   }
+  yield* logSelection;
 
   const sharedWebPort = BASE_WEB_PORT + webOffset;
   let built = false;
@@ -1056,6 +1079,12 @@ const devRunnerCli = Command.make("dev-runner", {
   ),
   dryRun: Flag.Boolean("dry-run").pipe(
     Flag.withDescription("Resolve mode/ports/env and print, but do not spawn Vite+."),
+    Flag.withDefault(false),
+  ),
+  reuseDesktopSession: Flag.Boolean("reuse-desktop-session").pipe(
+    Flag.withDescription(
+      "Exit successfully if this development home already has a desktop runner.",
+    ),
     Flag.withDefault(false),
   ),
   share: Flag.Boolean("share").pipe(

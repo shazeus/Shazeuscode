@@ -32,6 +32,8 @@ To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and e
 
 The theme photographs are used under the [Pexels license](https://www.pexels.com/license/).
 
+Open a photo theme’s **Chat** preview to try a different wallpaper intensity. Select **Save on this device** to use that intensity across photo themes.
+
 ## Motion wallpapers
 
 In **Settings → Appearance**, open a theme card to see the wallpaper. Use the arrow buttons or Left and Right keys to browse wallpapers in that group. Switch to **Chat** to preview a conversation over the scene in light or dark mode. **Animated scenes** includes the aquarium, rainy window, night sakura, campfire, and lantern alley. **Animated logos** adds a small moving ASCII, dot matrix, dither, or halftone Shazeus mark to an illustrated landscape. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device. Star built-in themes to find them in **Favorites** on this device. Search the command palette for a built-in theme by name to find its card in the gallery.
@@ -52,7 +54,7 @@ With the workspace dependencies installed, build and install the development cli
 
 ## Run from source
 
-Use Node.js 26.14.0 and pnpm 12.26.0. On macOS you can run `./start-dev.command` from this folder. It picks up the local toolchain when present and installs the workspace dependencies on first run.
+Use Node.js 26.14.0 and pnpm 12.26.0. On macOS you can run `./start-dev.command` from this folder. It picks up the local toolchain when present and installs the workspace dependencies on first run. Opening the launcher again while its desktop development session is running prints the session status.
 
 The equivalent commands are below.
 

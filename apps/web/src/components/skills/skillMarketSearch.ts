@@ -12,6 +12,28 @@ export function skillPublisherKey(item: DesktopSkillMarketEntry) {
   return `publisher:${item.publisher}`;
 }
 
+export function retainSkillCategory(
+  current: string,
+  oldEntries: readonly DesktopSkillMarketEntry[],
+  newEntries: readonly DesktopSkillMarketEntry[],
+  localeChanged: boolean,
+) {
+  if (current === allSkills || newEntries.some((item) => skillCategoryKey(item) === current)) {
+    return current;
+  }
+  if (!localeChanged || current === uncategorizedSkill) return allSkills;
+
+  // Localized category labels may change, but the shared skill slugs identify the same entries.
+  const previousSlugs = new Set(
+    oldEntries.filter((item) => skillCategoryKey(item) === current).map((item) => item.slug),
+  );
+  const matchingCategories = new Set(
+    newEntries.filter((item) => previousSlugs.has(item.slug)).map(skillCategoryKey),
+  );
+  const [match] = matchingCategories;
+  return matchingCategories.size === 1 && match && match !== uncategorizedSkill ? match : allSkills;
+}
+
 function searchText(value: string, locale: SkillMarketLocale) {
   return value
     .toLocaleLowerCase(locale)

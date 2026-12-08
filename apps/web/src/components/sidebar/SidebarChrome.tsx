@@ -80,7 +80,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         <div className="flex min-w-0 items-center gap-1">
           <SidebarBrand />
           {isElectron ? (
-            <div className="ml-1 hidden shrink-0 items-center gap-0.5 border-l border-border/60 pl-1 md:flex">
+            <div className="flex shrink-0 items-center gap-0.5 md:ml-1 md:border-l md:border-border/60 md:pl-1">
               <HistoryNavigationButton direction="back" />
               <HistoryNavigationButton direction="forward" />
             </div>
@@ -128,6 +128,7 @@ export function SidebarBrandWidthProbe({
 }
 
 function HistoryNavigationButton({ direction }: { direction: HistoryDirection }) {
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const enabled = useCanNavigateHistory(direction);
   const gt = useGT();
@@ -144,7 +145,10 @@ function HistoryNavigationButton({ direction }: { direction: HistoryDirection })
           aria-label={label}
           className="[-webkit-app-region:no-drag]"
           disabled={!enabled}
-          onClick={() => navigateHistory(direction)}
+          onClick={() => {
+            if (isMobile) setOpenMobile(false);
+            navigateHistory(direction);
+          }}
           size="icon-sm"
           variant="ghost"
         />

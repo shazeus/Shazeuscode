@@ -1532,15 +1532,20 @@ html:is([data-theme-id="grove"], [data-theme-id="iris"])
   isolation: isolate;
 }
 
-html[data-scode-photo-wallpaper="hidden"] {
+[data-scode-photo-wallpaper] {
+  --scode-wallpaper-opacity: 1;
+  --scode-wallpaper-veil: 1;
+}
+
+[data-scode-photo-wallpaper="hidden"] {
   --scode-wallpaper-opacity: 0;
 }
 
-html[data-scode-photo-wallpaper="subtle"] {
+[data-scode-photo-wallpaper="subtle"] {
   --scode-wallpaper-opacity: 0.52;
 }
 
-html[data-scode-photo-wallpaper="vivid"] {
+[data-scode-photo-wallpaper="vivid"] {
   --scode-wallpaper-veil: 0.6;
 }
 

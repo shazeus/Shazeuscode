@@ -8,6 +8,7 @@ import { it as effectIt } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { TextReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import { expect, it, vi } from "vite-plus/test";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
@@ -210,6 +211,41 @@ const openFolderFixtureHome = () =>
     ),
     (home) => Effect.promise(() => home.remove()),
   );
+
+effectIt.effect(
+  "keeps folder opening on the newer catalog when an earlier read finishes late",
+  () =>
+    Effect.gen(function* () {
+      const home = yield* openFolderFixtureHome();
+      const provideDesktop = marketIpcProvider(home.path);
+      const started = Promise.withResolvers<void>();
+      const slowResponse = Promise.withResolvers<Response>();
+      using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+        if (String(request).endsWith("locale=en")) {
+          started.resolve();
+          return slowResponse.promise;
+        }
+        return Response.json({ items: [liveCatalogSkill] });
+      });
+      openPath.mockReset();
+      openPath.mockResolvedValue("");
+      yield* Effect.promise(() =>
+        createFile(home.path, ".agents/skills/academy-guide/SKILL.md", manifest("academy-guide")),
+      );
+
+      const first = yield* listMarketSkills.handler("en").pipe(provideDesktop, Effect.forkChild);
+      yield* Effect.promise(() => started.promise);
+      yield* listMarketSkills.handler("tr").pipe(provideDesktop);
+      slowResponse.resolve(Response.json({ items: [] }));
+      expect(yield* Fiber.join(first)).toEqual([]);
+      expect(
+        yield* openMarketSkillFolder
+          .handler({ slug: liveCatalogSkill.slug, target: "codex" })
+          .pipe(provideDesktop),
+      ).toBe("opened");
+      expect(openPath).toHaveBeenCalledTimes(1);
+    }),
+);
 
 effectIt.effect(
   "opens only a uniquely verified folder from the latest catalog under its selected provider",
