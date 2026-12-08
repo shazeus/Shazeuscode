@@ -1,6 +1,6 @@
 import { useGT, useLocale } from "gt-react";
 import { CopyIcon, Maximize2Icon, MoonIcon, SunIcon } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { cn } from "../../lib/utils";
 import type { ThemeAppearance, ThemeDefinition } from "../../themePalette";
 import { Button } from "../ui/button";
@@ -17,7 +17,7 @@ import {
 } from "../ui/dialog";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { getThemeCardDefinition, previewColorsOf } from "./ThemePreviewCircles";
-import { ThemeWireframe } from "./ThemeWireframe";
+import { ThemeWallpaperArtwork, ThemeWireframe } from "./ThemeWireframe";
 import { getThemeGalleryCopy, type ThemeArtwork } from "./themeGallery";
 
 const appearances = ["light", "dark"] as const;
@@ -47,6 +47,7 @@ export function ThemeWallpaperCard({
   const colors = previewColorsOf(card, appearance) ?? card.previews[0]!.colors;
   const thumbnailColors = previewColorsOf(card, initialAppearance) ?? card.previews[0]!.colors;
   const modeLabels = { light: gt`Light`, dark: gt`Dark` };
+  const animated = artwork.kind === "motion" || artwork.kind === "logo";
 
   return (
     <Dialog
@@ -79,26 +80,12 @@ export function ThemeWallpaperCard({
           }
         >
           <span className="relative block aspect-[16/9] overflow-hidden bg-muted">
-            {artwork.kind === "photo" ? (
-              <span
-                aria-hidden
-                className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="absolute inset-0"
-                data-scode-motion-preview={artwork.id}
-                data-scode-motion-preview-mode={initialAppearance}
-                style={
-                  {
-                    backgroundColor: thumbnailColors.canvas,
-                    "--scode-motion-preview-canvas": thumbnailColors.canvas,
-                    "--scode-motion-preview-ink": thumbnailColors.accent,
-                  } as CSSProperties
-                }
-              />
-            )}
+            <ThemeWallpaperArtwork
+              appearance={initialAppearance}
+              artwork={artwork}
+              colors={thumbnailColors}
+              thumbnail
+            />
             <span className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-lg bg-black/65 text-white">
               <Maximize2Icon aria-hidden className="size-3.5" />
             </span>
@@ -133,11 +120,14 @@ export function ThemeWallpaperCard({
           />
         </div>
       </div>
-      <DialogPopup className="max-w-2xl">
+      <DialogPopup
+        className="max-w-2xl"
+        data-scode-motion-preview-dialog={animated ? "" : undefined}
+      >
         <DialogHeader className="me-8">
           <DialogTitle>{theme.label}</DialogTitle>
           <DialogDescription>
-            {artwork.kind === "photo" ? copy.previewHint : copy.motionPreviewHint}
+            {animated ? copy.motionPreviewHint : copy.previewHint}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>

@@ -6,7 +6,7 @@ Shazeuscode is an independent project based on the MIT-licensed [T3 Code](https:
 
 ## Skill Market
 
-Open **Skill Market** in the desktop sidebar to search [Shazeus's published skills](https://www.shazeus.com/en/skills). Pick Codex or Claude Code and install the skill's pinned package into your local user skills directory. Review its details on Shazeus before installing.
+Open **Skill Market** in the desktop sidebar to search [Shazeus's published skills](https://www.shazeus.com/en/skills). Choose Codex or Claude Code to see the skills detected in that provider’s local directory and install a skill’s pinned package. Review its details on Shazeus before installing.
 
 | Agent       | Skills directory   |
 | ----------- | ------------------ |
@@ -34,9 +34,11 @@ The theme photographs are used under the [Pexels license](https://www.pexels.com
 
 ## Motion wallpapers
 
-In **Settings → Appearance → Motion**, choose an animated Shazeus mark made from ASCII, a dot matrix, ordered dithering, or halftone dots. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device.
+In **Settings → Appearance**, open a theme card to preview the full scene. **Animated scenes** includes the aquarium, rainy window, night sakura, campfire, and lantern alley. **Animated logos** adds a small moving ASCII, dot matrix, dither, or halftone Shazeus mark to an illustrated landscape. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device.
 
-Scode Dijital Yağmur and Scode Piksel Kozmos use ClaudeFolio’s Digital Rain and Pixel Cosmos scenes. Shazeuscode packages their SVG artwork and adds still previews and a workspace overlay. [ClaudeFolio source](https://github.com/claudefoliothemes/claude-code-themes/tree/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1) · [MIT license](apps/web/public/themes/motion/CLAUDEFOLIO-LICENSE.txt)
+The animated scenes use ClaudeFolio’s SVG artwork. The aquarium is a rendered loop adapted from its Aquarium Live reef shader, including swimming fish, bubbles, sea grass, and shifting light. Shazeuscode provides still previews and places the art behind the workspace. [ClaudeFolio source](https://github.com/claudefoliothemes/claude-code-themes/tree/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1) · [Aquarium Live shader](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/aquarium-live/hooks/shader.ts) · [MIT license](apps/web/public/themes/motion/CLAUDEFOLIO-LICENSE.txt)
+
+**Pixel art** includes Orman Yolu, Gece Kıyısı, and Dağlarda Gün Batımı, composed from Luis Zuno’s CC0 artwork. The ASCII Sinyal wallpaper also uses Seth Byrd’s CC0 night sky and rooftops. [Forest Background](https://lpc.opengameart.org/content/forest-background) · [Warped Ocean View](https://opengameart.org/content/warped-ocean-view) · [Mountain at Dusk](https://lpc.opengameart.org/content/mountain-at-dusk-background) · [Starry Night](https://lpc.opengameart.org/content/starry-night-background)
 
 ## Mobile development
 

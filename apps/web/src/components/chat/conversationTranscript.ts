@@ -11,8 +11,10 @@ import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
 const transcriptCopy = {
   en: {
     action: "Copy shown messages as Markdown",
+    download: "Download shown messages as Markdown",
     copied: "Shown messages copied as Markdown",
     failed: "Could not copy the conversation",
+    downloadFailed: "Could not start the Markdown download",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getConversationTranscriptCopy selects the localized text.
     title: "Conversation",
     user: "User",
@@ -22,8 +24,10 @@ const transcriptCopy = {
   },
   tr: {
     action: "Görünen mesajları Markdown olarak kopyala",
+    download: "Görünen mesajları Markdown olarak indir",
     copied: "Görünen mesajlar Markdown olarak kopyalandı",
     failed: "Konuşma kopyalanamadı",
+    downloadFailed: "Markdown indirme başlatılamadı",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getConversationTranscriptCopy selects the localized text.
     title: "Konuşma",
     user: "Kullanıcı",
@@ -38,6 +42,11 @@ export function getConversationTranscriptCopy(locale: string) {
 }
 
 export type ConversationTranscriptCopy = ReturnType<typeof getConversationTranscriptCopy>;
+
+export interface ConversationTranscript {
+  readonly filename: string;
+  readonly markdown: string;
+}
 
 export interface ConversationTranscriptSource {
   title: string;
@@ -102,12 +111,23 @@ function messageForTranscript(row: MessagesTimelineRow, workflowOpeningId: strin
   return text.length > 0 ? { role: message.role, text } : null;
 }
 
+function conversationTranscriptFilename(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+/, "");
+  // 56 Unicode code points leave room for the prefix and extension within 255 UTF-8 bytes.
+  const bounded = Array.from(slug).slice(0, 56).join("").replace(/-+$/, "");
+  return bounded ? `conversation-${bounded}.md` : "conversation.md";
+}
+
 export function buildConversationTranscript(input: {
   rows: ReadonlyArray<MessagesTimelineRow>;
   source: ConversationTranscriptSource;
   workflowOpeningId: string | undefined;
   copy: ConversationTranscriptCopy;
-}): string | null {
+}): ConversationTranscript | null {
   const { rows, source, copy, workflowOpeningId } = input;
   const messages = rows.flatMap((row) => {
     const message = messageForTranscript(row, workflowOpeningId);
@@ -129,10 +149,29 @@ export function buildConversationTranscript(input: {
     history.loading ||
     history.error !== null ||
     (history.gaps?.length ?? 0) > 0;
-  return [
-    `# ${title || copy.title}`,
-    incomplete ? `${copy.scope} ${copy.incomplete}` : copy.scope,
-    ...messages,
-    "",
-  ].join("\n\n");
+  return {
+    filename: conversationTranscriptFilename(source.title),
+    markdown: [
+      `# ${title || copy.title}`,
+      incomplete ? `${copy.scope} ${copy.incomplete}` : copy.scope,
+      ...messages,
+      "",
+    ].join("\n\n"),
+  };
+}
+
+export function downloadConversationTranscript({
+  filename,
+  markdown,
+}: ConversationTranscript): void {
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+  try {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+  } finally {
+    // Browser and desktop downloads may open the Blob after the click's task.
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
 }

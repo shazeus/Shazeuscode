@@ -8933,8 +8933,9 @@
   "3a046338454e5d36": "Files",
   "76711c22a3f59fcb": "Clipboard API is unavailable while copying error-report.",
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
-  "207c38a9d85f6d9a": "An unexpected router error occurred.",
-  "8e4277cf7192b12d": "Something went wrong.",
+  "3b3d212f73847aba": "This page couldn’t load",
+  "2c77e9c6dced6eed": "Try again or open the workspace to keep going.",
+  "d87189f4efe88d9a": "Try again in a moment.",
   "8aaa4a65ac8ecb40": "Copy error",
   "f08afb1daf7281d0": "Page not found",
   "7cc75baa727b5891": [
@@ -8947,6 +8948,7 @@
   ],
   "a76e3ae104cb075e": "Go home",
   "32f0bf2767460473": "Reload app",
+  "86a341a094d78a82": "Open workspace",
   "e1ee7933d7e81c9e": "Error report",
   "dc51ec5b41e61ba0": "Home",
   "a1c2e064ead9e88d": "Couldn’t start a new thread",
@@ -11699,7 +11701,6 @@
   "a4461ecfdea68985": "No other environments are published to your account yet. Publish one from another device and it will show up here.",
   "f86e7e678621647e": "Could not add machine",
   "8b883c038d6b98a6": "Could not reject machine",
-  "d87189f4efe88d9a": "Try again in a moment.",
   "cd54512f1e4f9f95": "Machines waiting to join",
   "2f68aa9f1c1c0454": [
     "Reported: ",
@@ -16054,6 +16055,7 @@
   "e2965944edd98775": "Could not install t3",
   "53d25c6a8148e181": "Could not remove t3",
   "c5e4d388ae5d901d": "Could not add t3 to PATH",
+  "8e4277cf7192b12d": "Something went wrong.",
   "83583d3e9211b920": [
     "Another t3 at ",
     ["path"],

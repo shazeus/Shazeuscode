@@ -1,7 +1,7 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -64,15 +64,15 @@ function IndexDraftLanding() {
       return;
     }
     startedAttemptRef.current = attempt;
-    void handleNewThread(projectRef, { replace: true })
-      .then((opened) => {
-        if (opened === null) {
-          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
-        }
-      })
-      .catch(() => {
-        setStartState((state) => ({ ...state, failed: true }));
-      });
+    const startDraft = async () => {
+      try {
+        if ((await handleNewThread(projectRef, { replace: true })) !== null) return;
+      } catch {
+        // A rejected start takes the same recovery path as a missing draft.
+      }
+      if (isStillOnIndex()) setStartState((state) => ({ ...state, failed: true }));
+    };
+    void startDraft();
   }, [attempt, handleNewThread, mostRecentProject]);
 
   if (mostRecentProject !== null) {
@@ -109,10 +109,17 @@ function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
           <EmptyDescription>
             <T>The project is still available. Try opening the draft again.</T>
           </EmptyDescription>
-          <div className="mt-5 flex justify-center">
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="sm" onClick={onRetry}>
               <RefreshIcon size="md" />
               <T>Try again</T>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              render={<Link to="/workspace" replace preload={false} />}
+            >
+              <T>Open workspace</T>
             </Button>
           </div>
         </EmptyHeader>

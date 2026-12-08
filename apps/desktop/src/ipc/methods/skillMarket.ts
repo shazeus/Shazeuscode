@@ -20,11 +20,13 @@ export const listMarketSkills = makeIpcMethod({
   channel: LIST_MARKET_SKILLS_CHANNEL,
   payload: Schema.Literals(["en", "tr"]),
   result: Schema.Array(DesktopSkillMarketEntry),
-  handler: (locale) =>
-    Effect.tryPromise({
-      try: () => listSkills(locale),
+  handler: Effect.fn("desktop.skillMarket.list")(function* (locale) {
+    const { homeDirectory } = yield* DesktopEnvironment;
+    return yield* Effect.tryPromise({
+      try: () => listSkills(locale, homeDirectory),
       catch: () => new SkillCatalogUnavailable(),
-    }),
+    });
+  }),
 });
 
 export const installMarketSkill = makeIpcMethod({

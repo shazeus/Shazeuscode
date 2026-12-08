@@ -1,11 +1,17 @@
-import { MOTION_THEME_IDS, type MotionThemeId } from "@t3tools/shared/themePalettes";
+import {
+  LOGO_THEME_IDS,
+  MOTION_SCENE_THEME_IDS,
+  PIXEL_ART_THEME_IDS,
+} from "@t3tools/shared/themePalettes";
 import type { ThemeDefinition } from "../../themePalette";
 
 export const themeGalleryCategories = [
   "all",
   "selected",
-  "photos",
   "motion",
+  "pixel",
+  "photos",
+  "logos",
   "palettes",
   "library",
 ] as const;
@@ -23,10 +29,23 @@ const photoThemeIds = [
 export type PhotoThemeId = (typeof photoThemeIds)[number];
 export type ThemeArtwork =
   | { kind: "photo"; id: PhotoThemeId }
-  | { kind: "motion"; id: MotionThemeId };
+  | { kind: "motion"; id: (typeof MOTION_SCENE_THEME_IDS)[number] }
+  | { kind: "logo"; id: (typeof LOGO_THEME_IDS)[number] }
+  | { kind: "pixel"; id: (typeof PIXEL_ART_THEME_IDS)[number] };
 
-const photoThemes: ReadonlySet<string> = new Set(photoThemeIds);
-const motionThemes: ReadonlySet<string> = new Set(MOTION_THEME_IDS);
+export const artworkCategories = {
+  motion: "motion",
+  pixel: "pixel",
+  photo: "photos",
+  logo: "logos",
+} as const satisfies Record<ThemeArtwork["kind"], ThemeGalleryCategory>;
+
+const themeArtwork = new Map<string, ThemeArtwork>([
+  ...photoThemeIds.map((id) => [id, { kind: "photo", id }] as const),
+  ...MOTION_SCENE_THEME_IDS.map((id) => [id, { kind: "motion", id }] as const),
+  ...LOGO_THEME_IDS.map((id) => [id, { kind: "logo", id }] as const),
+  ...PIXEL_ART_THEME_IDS.map((id) => [id, { kind: "pixel", id }] as const),
+]);
 
 const builtInSearchNames: Readonly<Record<string, string | undefined>> = {
   default: "Scode Classic default varsayılan klasik",
@@ -49,24 +68,25 @@ const builtInSearchNames: Readonly<Record<string, string | undefined>> = {
   "scode-halftone": "Halftone logo",
   "scode-digital-rain": "Digital Rain ASCII",
   "scode-pixel-cosmos": "Pixel Cosmos",
+  "scode-aquarium": "Aquarium fish underwater balık su altı",
+  "scode-lofi-rain": "Lo-Fi Lofi Rain yağmur pencere sakin",
+  "scode-sakura": "Sakura Cherry Blossom kiraz çiçeği bahar",
+  "scode-pixel-camp": "Pixel Camp Campfire kamp ateşi gece",
+  "scode-lantern-alley": "Lantern Alley fenerli sokak",
+  "scode-auburn-forest": "Auburn Forest Path orman yolu sonbahar",
+  "scode-moonlit-coast": "Night Coast gece okyanus deniz kıyı",
+  "scode-pixel-dusk": "Pixel Dusk Mountain Sunset dağ günbatımı alacakaranlık",
 };
 
 const artworkSearchNames = {
   photo: "photo photograph wallpaper fotoğraf duvar kağıdı",
-  motion: "animation motion animated wallpaper hareketli animasyon duvar kağıdı",
+  motion: "animation motion animated scene wallpaper hareketli animasyon sahne duvar kağıdı",
+  logo: "animation motion animated logo wallpaper hareketli animasyon logo duvar kağıdı",
+  pixel: "pixel art illustration wallpaper piksel sanatı illüstrasyon duvar kağıdı",
 };
 
-export function isPhotoTheme(id: string): id is PhotoThemeId {
-  return photoThemes.has(id);
-}
-
-export function isMotionTheme(id: string): id is MotionThemeId {
-  return motionThemes.has(id);
-}
-
 export function getThemeArtwork(id: string): ThemeArtwork | undefined {
-  if (isPhotoTheme(id)) return { kind: "photo", id };
-  if (isMotionTheme(id)) return { kind: "motion", id };
+  return themeArtwork.get(id);
 }
 
 function normalizeThemeSearch(value: string): string {
@@ -134,7 +154,9 @@ const galleryCopy = {
     all: "All themes",
     selected: "Selected",
     photos: "Photo themes",
-    motion: "Motion themes",
+    motion: "Animated scenes",
+    pixel: "Pixel art",
+    logos: "Animated logos",
     palettes: "Color palettes",
     library: "Custom & published",
     filter: "Theme categories",
@@ -154,7 +176,7 @@ const galleryCopy = {
     previewHint: "See how your chat looks in light and dark mode before applying this theme.",
     previewMode: "Preview appearance",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
-    motionPreviewHint: "Animation plays in the workspace.",
+    motionPreviewHint: "The preview follows your motion settings.",
     motionPlayback: "Play animated wallpapers",
     motionPlaybackScope: "Your device’s reduced-motion setting takes priority.",
     applyLight: "Apply to light mode",
@@ -168,7 +190,9 @@ const galleryCopy = {
     all: "Tüm temalar",
     selected: "Seçili temalar",
     photos: "Fotoğraflı temalar",
-    motion: "Hareketli temalar",
+    motion: "Hareketli sahneler",
+    pixel: "Piksel sanatı",
+    logos: "Hareketli logolar",
     palettes: "Renk paletleri",
     library: "Özel ve yayımlanmış",
     filter: "Tema kategorileri",
@@ -188,7 +212,7 @@ const galleryCopy = {
     previewHint: "Temayı uygulamadan önce sohbetin açık ve koyu modda nasıl göründüğüne bakın.",
     previewMode: "Önizleme modu",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
-    motionPreviewHint: "Animasyon çalışma alanında oynatılır.",
+    motionPreviewHint: "Önizleme, hareket ayarlarınızı kullanır.",
     motionPlayback: "Hareketli arka planları oynat",
     motionPlaybackScope: "Cihazınızdaki hareketi azalt ayarı önceliklidir.",
     applyLight: "Açık moda uygula",

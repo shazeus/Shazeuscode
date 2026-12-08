@@ -10029,8 +10029,9 @@
   "3a046338454e5d36": "Pliki",
   "76711c22a3f59fcb": "Clipboard API jest niedostępne podczas kopiowania raportu o błędach.",
   "7a679c7892b828b7": "Nie udało się skopiować raportu o błędach do schowka.",
-  "207c38a9d85f6d9a": "Wystąpił nieoczekiwany błąd routera.",
-  "8e4277cf7192b12d": "Coś poszło nie tak.",
+  "3b3d212f73847aba": "This page couldn’t load",
+  "2c77e9c6dced6eed": "Try again or open the workspace to keep going.",
+  "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
   "8aaa4a65ac8ecb40": "Kopiuj błąd",
   "f08afb1daf7281d0": "Nie znaleziono strony",
   "7cc75baa727b5891": [
@@ -10043,6 +10044,7 @@
   ],
   "a76e3ae104cb075e": "Wróć na stronę główną",
   "32f0bf2767460473": "Odśwież aplikację",
+  "86a341a094d78a82": "Open workspace",
   "e1ee7933d7e81c9e": "Raport o błędach",
   "dc51ec5b41e61ba0": "Strona główna",
   "a1c2e064ead9e88d": "Nie udało się rozpocząć nowego wątku",
@@ -12938,7 +12940,6 @@
   "a4461ecfdea68985": "Żadne inne środowiska nie są jeszcze publikowane na Twoje konto. Opublikuj jedno z innego urządzenia, a pojawi się tutaj.",
   "f86e7e678621647e": "Nie udało się dodać komputera",
   "8b883c038d6b98a6": "Nie udało się odrzucić komputera",
-  "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
   "cd54512f1e4f9f95": "Komputery czekające na dołączenie",
   "2f68aa9f1c1c0454": [
     "Zgłoszone: ",
@@ -17631,6 +17632,7 @@
   "e2965944edd98775": "Nie udało się zainstalować t3",
   "53d25c6a8148e181": "Nie udało się usunąć t3",
   "c5e4d388ae5d901d": "Nie udało się dodać t3 do PATH",
+  "8e4277cf7192b12d": "Coś poszło nie tak.",
   "83583d3e9211b920": [
     "Inne t3 w ",
     ["path"],

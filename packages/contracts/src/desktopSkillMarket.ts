@@ -10,6 +10,13 @@ export const DesktopSkillMarketEntry = Schema.Struct({
   publisher: Schema.String,
   logo: Schema.NullOr(Schema.String),
   category: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  // Relative folder when verified, null for no match, and an omitted provider if it could not be checked.
+  localInstalls: Schema.optionalKey(
+    Schema.Struct({
+      codex: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      claude: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    }),
+  ),
 });
 export type DesktopSkillMarketEntry = typeof DesktopSkillMarketEntry.Type;
 

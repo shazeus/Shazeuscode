@@ -10,17 +10,22 @@ import {
   type DesktopSkillTarget,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import {
+  fileErrorCode,
+  isSafeSegment,
+  isSkillFolder,
+  isSkillSlug,
+  maxSkillFileBytes,
+  prepareSkillsDirectory,
+  skillManifestFile,
+  skillMarketMarker,
+  withLocalSkillInstalls,
+} from "./SkillMarketInstallations.ts";
 import skillCategorySnapshot from "./skillCategorySnapshot.json" with { type: "json" };
 
 const site = "https://www.shazeus.com";
-const slugPattern = /^[a-z0-9]+(?:-+[a-z0-9]+)*$/;
 const maxBundleBytes = 20 * 1024 * 1024;
-const maxFileBytes = 2 * 1024 * 1024;
-const reservedFilename = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/iu;
-
-function isSkillSlug(value: string): boolean {
-  return value.length <= 180 && slugPattern.test(value);
-}
 
 async function readBytes(response: Response, limit: number): Promise<Uint8Array<ArrayBuffer>> {
   if (!response.ok || !response.body || Number(response.headers.get("content-length")) > limit) {
@@ -51,7 +56,9 @@ async function readBytes(response: Response, limit: number): Promise<Uint8Array<
 }
 
 const decodeCatalog = Schema.decodeUnknownSync(
-  Schema.Struct({ items: Schema.Array(DesktopSkillMarketEntry) }),
+  Schema.Struct({
+    items: Schema.Array(DesktopSkillMarketEntry.mapFields(Struct.omit(["localInstalls"]))),
+  }),
 );
 
 // Snapshot source: shazeus.com/beceriler and /en/skills (2026-12-08).
@@ -72,7 +79,10 @@ function publisherLogo(logo: string | null): string | null {
   return localImage || githubAvatar ? url.href : null;
 }
 
-export async function listSkills(locale: "en" | "tr"): Promise<DesktopSkillMarketEntry[]> {
+export async function listSkills(
+  locale: "en" | "tr",
+  home?: string,
+): Promise<DesktopSkillMarketEntry[]> {
   // @effect-diagnostics-next-line globalFetch:off - Process a size-limited Web stream shared by the catalog and the ZIP downloader.
   const response = await fetch(`${site}/api/skills?locale=${locale}`, {
     redirect: "error",
@@ -81,7 +91,7 @@ export async function listSkills(locale: "en" | "tr"): Promise<DesktopSkillMarke
   const { items } = decodeCatalog(
     JSON.parse(new TextDecoder().decode(await readBytes(response, 2 * 1024 * 1024))),
   );
-  return items
+  const catalog = items
     .filter(({ slug }) => isSkillSlug(slug))
     .map((item) => ({
       ...item,
@@ -91,16 +101,7 @@ export async function listSkills(locale: "en" | "tr"): Promise<DesktopSkillMarke
           ? (categoryBySlug.get(item.slug)?.[locale] ?? null)
           : item.category?.trim().normalize("NFC") || null,
     }));
-}
-
-function isSafeSegment(segment: string): boolean {
-  return (
-    segment.length > 0 &&
-    segment.length <= 255 &&
-    !/[<>:"/\\|?*\u0000-\u001f\u007f]/u.test(segment) &&
-    !/[. ]$/.test(segment) &&
-    !reservedFilename.test(segment)
-  );
+  return home === undefined ? catalog : withLocalSkillInstalls(home, catalog);
 }
 
 async function unpackSkill(bytes: Uint8Array<ArrayBuffer>) {
@@ -120,12 +121,15 @@ async function unpackSkill(bytes: Uint8Array<ArrayBuffer>) {
         entry.encrypted ||
         segments.length < 2 ||
         !segments.every(isSafeSegment) ||
-        !/^[a-z0-9][a-z0-9_-]*$/i.test(segments[0] ?? "") ||
-        entry.uncompressedSize > maxFileBytes
+        !isSkillFolder(segments[0] ?? "") ||
+        entry.uncompressedSize > maxSkillFileBytes
       )
         throw new Error("The skill archive contains an unsupported entry.");
 
       const [root, ...relative] = segments as [string, ...string[]];
+      if (relative[0]?.toLowerCase() === skillMarketMarker) {
+        throw new Error("The skill archive contains a reserved local marker.");
+      }
       if (folder && folder !== root) throw new Error("The skill archive contains multiple skills.");
       folder = root;
       const path = relative.join("/").normalize("NFC").toLowerCase();
@@ -136,7 +140,7 @@ async function unpackSkill(bytes: Uint8Array<ArrayBuffer>) {
       files.push({ entry, relative });
     }
     const manifest = files.find(
-      ({ relative }) => relative.length === 1 && relative[0] === "SKILL.md",
+      ({ relative }) => relative.length === 1 && relative[0] === skillManifestFile,
     );
     if (!manifest) throw new Error("The skill archive is missing SKILL.md.");
     const unpacked = [];
@@ -162,10 +166,6 @@ async function unpackSkill(bytes: Uint8Array<ArrayBuffer>) {
   }
 }
 
-function skillsDirectory(home: string, target: DesktopSkillTarget): string {
-  return NodePath.join(home, target === "codex" ? ".agents" : ".claude", "skills");
-}
-
 export async function installSkill(
   home: string,
   slug: string,
@@ -182,18 +182,24 @@ export async function installSkill(
       signal: AbortSignal.timeout(55_000),
     });
     const bundle = await unpackSkill(await readBytes(response, maxBundleBytes + 1024 * 1024));
-    const root = skillsDirectory(home, target);
+    const root = await prepareSkillsDirectory(home, target);
     const destination = NodePath.join(root, bundle.folder);
-    await NodeFSP.mkdir(root, { recursive: true });
     try {
       await NodeFSP.mkdir(destination);
     } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "EEXIST") {
+      if (fileErrorCode(error) === "EEXIST") {
         return { status: "exists", folder: bundle.folder };
       }
       throw error;
     }
     try {
+      await NodeFSP.writeFile(
+        NodePath.join(destination, skillMarketMarker),
+        JSON.stringify({ slug }),
+        {
+          flag: "wx",
+        },
+      );
       for (const { data, relative } of bundle.files) {
         await NodeFSP.mkdir(NodePath.join(destination, ...relative.slice(0, -1)), {
           recursive: true,

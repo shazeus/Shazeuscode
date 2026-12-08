@@ -11,6 +11,51 @@ type WireframePane = {
   artwork?: ThemeArtwork | undefined;
 };
 
+export function ThemeWallpaperArtwork({
+  appearance,
+  artwork,
+  colors,
+  thumbnail = false,
+}: Pick<WireframePane, "appearance" | "colors"> & { artwork: ThemeArtwork; thumbnail?: boolean }) {
+  if (artwork.kind === "photo") {
+    return thumbnail ? (
+      <span
+        aria-hidden
+        className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
+      />
+    ) : (
+      <span
+        className="absolute inset-0"
+        data-scode-wallpaper-preview={appearance}
+        style={{ "--scode-wallpaper-ink": colors.canvas } as CSSProperties}
+      />
+    );
+  }
+
+  const pixelArt = artwork.kind === "pixel";
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0"
+      data-scode-motion-preview={pixelArt ? undefined : artwork.id}
+      data-scode-motion-preview-kind={
+        pixelArt ? undefined : artwork.kind === "logo" ? "logo" : "scene"
+      }
+      data-scode-motion-preview-mode={pixelArt ? undefined : appearance}
+      data-scode-pixel-preview={pixelArt ? artwork.id : undefined}
+      data-scode-pixel-preview-mode={pixelArt ? appearance : undefined}
+      style={
+        {
+          backgroundColor: colors.canvas,
+          [pixelArt ? "--scode-pixel-preview-canvas" : "--scode-motion-preview-canvas"]:
+            colors.canvas,
+          [pixelArt ? "--scode-pixel-preview-ink" : "--scode-motion-preview-ink"]: colors.accent,
+        } as CSSProperties
+      }
+    />
+  );
+}
+
 function ThemeWireframePane({ appearance, colors, clip, artwork }: WireframePane) {
   const line = "rgb(127 127 127 / 0.25)";
   return (
@@ -29,25 +74,8 @@ function ThemeWireframePane({ appearance, colors, clip, artwork }: WireframePane
       }
     >
       <span className="absolute inset-0" style={{ backgroundColor: colors.canvas }} />
-      {artwork?.kind === "photo" ? (
-        <span
-          className="absolute inset-0"
-          data-scode-wallpaper-preview={appearance}
-          style={{ "--scode-wallpaper-ink": colors.canvas } as CSSProperties}
-        />
-      ) : null}
-      {artwork?.kind === "motion" ? (
-        <span
-          className="absolute inset-0"
-          data-scode-motion-preview={artwork.id}
-          data-scode-motion-preview-mode={appearance}
-          style={
-            {
-              "--scode-motion-preview-canvas": colors.canvas,
-              "--scode-motion-preview-ink": colors.accent,
-            } as CSSProperties
-          }
-        />
+      {artwork ? (
+        <ThemeWallpaperArtwork appearance={appearance} artwork={artwork} colors={colors} />
       ) : null}
       <span
         className="absolute inset-y-0 left-0 w-[22%]"

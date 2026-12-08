@@ -9135,8 +9135,9 @@
   "3a046338454e5d36": "Fichiers",
   "76711c22a3f59fcb": "L’API Presse-papiers n’est pas disponible pour copier le rapport d’erreur.",
   "7a679c7892b828b7": "Impossible de copier le rapport d’erreur dans le presse-papiers.",
-  "207c38a9d85f6d9a": "Une erreur de routage inattendue s’est produite.",
-  "8e4277cf7192b12d": "Une erreur s’est produite.",
+  "3b3d212f73847aba": "This page couldn’t load",
+  "2c77e9c6dced6eed": "Try again or open the workspace to keep going.",
+  "d87189f4efe88d9a": "Réessayez dans un instant.",
   "8aaa4a65ac8ecb40": "Copier l’erreur",
   "f08afb1daf7281d0": "Page introuvable",
   "7cc75baa727b5891": [
@@ -9149,6 +9150,7 @@
   ],
   "a76e3ae104cb075e": "Revenir à l’accueil",
   "32f0bf2767460473": "Recharger l’app",
+  "86a341a094d78a82": "Open workspace",
   "e1ee7933d7e81c9e": "Rapport d’erreur",
   "dc51ec5b41e61ba0": "Accueil",
   "a1c2e064ead9e88d": "Impossible de démarrer un nouveau fil",
@@ -11965,7 +11967,6 @@
   "a4461ecfdea68985": "Aucun autre environnement n’est encore publié sur votre compte. Publiez-en un depuis un autre appareil et il apparaîtra ici.",
   "f86e7e678621647e": "Impossible d'ajouter la machine",
   "8b883c038d6b98a6": "Impossible de refuser la machine",
-  "d87189f4efe88d9a": "Réessayez dans un instant.",
   "cd54512f1e4f9f95": "Machines en attente d'ajout",
   "2f68aa9f1c1c0454": [
     "Indiqué : ",
@@ -16327,6 +16328,7 @@
   "e2965944edd98775": "Impossible d’installer t3",
   "53d25c6a8148e181": "Impossible de supprimer t3",
   "c5e4d388ae5d901d": "Impossible d’ajouter t3 au PATH",
+  "8e4277cf7192b12d": "Une erreur s’est produite.",
   "83583d3e9211b920": [
     "Un autre t3 situé à ",
     ["path"],

@@ -1,12 +1,27 @@
-export const MOTION_THEME_IDS = [
+export const LOGO_THEME_IDS = [
   "scode-ascii-signal",
   "scode-dot-matrix",
   "scode-dither",
   "scode-halftone",
-  "scode-digital-rain",
-  "scode-pixel-cosmos",
 ] as const;
 
+export const MOTION_SCENE_THEME_IDS = [
+  "scode-digital-rain",
+  "scode-pixel-cosmos",
+  "scode-aquarium",
+  "scode-lofi-rain",
+  "scode-sakura",
+  "scode-pixel-camp",
+  "scode-lantern-alley",
+] as const;
+
+export const PIXEL_ART_THEME_IDS = [
+  "scode-auburn-forest",
+  "scode-moonlit-coast",
+  "scode-pixel-dusk",
+] as const;
+
+export const MOTION_THEME_IDS = [...LOGO_THEME_IDS, ...MOTION_SCENE_THEME_IDS] as const;
 export type MotionThemeId = (typeof MOTION_THEME_IDS)[number];
 
 export const MOBILE_BUILT_IN_THEME_IDS = [
@@ -25,7 +40,11 @@ export const MOBILE_BUILT_IN_THEME_IDS = [
   "scode-ufuk",
 ] as const;
 
-export const BUILT_IN_THEME_IDS = [...MOBILE_BUILT_IN_THEME_IDS, ...MOTION_THEME_IDS] as const;
+export const BUILT_IN_THEME_IDS = [
+  ...MOBILE_BUILT_IN_THEME_IDS,
+  ...MOTION_THEME_IDS,
+  ...PIXEL_ART_THEME_IDS,
+] as const;
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
 export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...MOBILE_BUILT_IN_THEME_IDS] as const;
@@ -518,6 +537,14 @@ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   scodeTheme("scode-halftone", "Scode Halftone", 25, 0.65),
   scodeTheme("scode-digital-rain", "Scode Dijital Yağmur", 174, 0.57),
   scodeTheme("scode-pixel-cosmos", "Scode Piksel Kozmos", 263, 0.7),
+  scodeTheme("scode-aquarium", "Scode Akvaryum", 201, 0.6),
+  scodeTheme("scode-lofi-rain", "Scode Lo-Fi Yağmur", 283, 0.49),
+  scodeTheme("scode-sakura", "Scode Sakura", 343, 0.62),
+  scodeTheme("scode-pixel-camp", "Scode Kamp Ateşi", 34, 0.65),
+  scodeTheme("scode-lantern-alley", "Scode Fenerli Sokak", 57, 0.53),
+  scodeTheme("scode-auburn-forest", "Scode Orman Yolu", 71, 0.65),
+  scodeTheme("scode-moonlit-coast", "Scode Gece Kıyısı", 231, 0.5),
+  scodeTheme("scode-pixel-dusk", "Scode Dağlarda Gün Batımı", 304, 0.61),
 ];
 
 export function getThemeColorsForAppearance(

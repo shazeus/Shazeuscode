@@ -9166,8 +9166,9 @@
   "3a046338454e5d36": "Dateien",
   "76711c22a3f59fcb": "Die Zwischenablage-API ist beim Kopieren des Fehlerberichts nicht verfügbar.",
   "7a679c7892b828b7": "Der Fehlerbericht konnte nicht in die Zwischenablage kopiert werden.",
-  "207c38a9d85f6d9a": "Ein unerwarteter Router-Fehler ist aufgetreten.",
-  "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
+  "3b3d212f73847aba": "This page couldn’t load",
+  "2c77e9c6dced6eed": "Try again or open the workspace to keep going.",
+  "d87189f4efe88d9a": "Versuche es gleich noch einmal.",
   "8aaa4a65ac8ecb40": "Fehler kopieren",
   "f08afb1daf7281d0": "Seite nicht gefunden",
   "7cc75baa727b5891": [
@@ -9180,6 +9181,7 @@
   ],
   "a76e3ae104cb075e": "Zur Startseite",
   "32f0bf2767460473": "App neu laden",
+  "86a341a094d78a82": "Open workspace",
   "e1ee7933d7e81c9e": "Fehlerbericht",
   "dc51ec5b41e61ba0": "Start",
   "a1c2e064ead9e88d": "Neuer Thread konnte nicht gestartet werden",
@@ -12013,7 +12015,6 @@
   "a4461ecfdea68985": "In deinem Konto sind noch keine anderen Umgebungen veröffentlicht. Veröffentliche eine von einem anderen Gerät, dann erscheint sie hier.",
   "f86e7e678621647e": "Rechner konnte nicht hinzugefügt werden",
   "8b883c038d6b98a6": "Rechner konnte nicht abgelehnt werden",
-  "d87189f4efe88d9a": "Versuche es gleich noch einmal.",
   "cd54512f1e4f9f95": "Rechner, die beitreten möchten",
   "2f68aa9f1c1c0454": [
     "Gemeldet: ",
@@ -16319,6 +16320,7 @@
   "e2965944edd98775": "t3 konnte nicht installiert werden",
   "53d25c6a8148e181": "t3 konnte nicht entfernt werden",
   "c5e4d388ae5d901d": "t3 konnte nicht zu PATH hinzugefügt werden",
+  "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
   "83583d3e9211b920": [
     "Ein anderes t3 unter ",
     ["path"],

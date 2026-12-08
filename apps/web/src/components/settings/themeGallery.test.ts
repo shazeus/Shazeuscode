@@ -1,7 +1,10 @@
 import {
   BUILT_IN_THEMES,
+  LOGO_THEME_IDS,
   MOBILE_THEME_IDS,
+  MOTION_SCENE_THEME_IDS,
   MOTION_THEME_IDS,
+  PIXEL_ART_THEME_IDS,
   RESERVED_THEME_IDS,
 } from "@t3tools/shared/themePalettes";
 import { describe, expect, it } from "vite-plus/test";
@@ -21,19 +24,28 @@ function searchBuiltIns(query: string) {
 
 describe("theme gallery search", () => {
   it("matches English aliases and Turkish names with or without accents", () => {
-    expect(searchBuiltIns("Scode Coast")).toEqual(["scode-kiyi"]);
-    expect(searchBuiltIns("SCODE KIYI")).toEqual(["scode-kiyi"]);
+    expect(searchBuiltIns("Scode Coast")).toEqual(["scode-kiyi", "scode-moonlit-coast"]);
+    expect(searchBuiltIns("SCODE KIYI")).toEqual(["scode-kiyi", "scode-moonlit-coast"]);
     expect(searchBuiltIns("lagün")).toEqual(["scode-lagun"]);
     expect(searchBuiltIns("digital rain")).toEqual(["scode-digital-rain"]);
     expect(searchBuiltIns("dijital yağmur")).toEqual(["scode-digital-rain"]);
+    expect(searchBuiltIns("aquarium fish")).toEqual(["scode-aquarium"]);
+    expect(searchBuiltIns("akvaryum balik")).toEqual(["scode-aquarium"]);
+    expect(searchBuiltIns("mountain sunset")).toEqual(["scode-pixel-dusk"]);
   });
 
-  it("registers every motion theme for both modes and matches its artwork category", () => {
+  it("registers the separate artwork categories for both appearances", () => {
     expect(searchBuiltIns("hareketli")).toEqual(MOTION_THEME_IDS);
     expect(searchBuiltIns("animation")).toEqual(MOTION_THEME_IDS);
-    expect(searchBuiltIns("animated logo")).toEqual(MOTION_THEME_IDS.slice(0, 4));
-    for (const id of MOTION_THEME_IDS) {
+    expect(searchBuiltIns("animated logo")).toEqual(LOGO_THEME_IDS);
+    expect(searchBuiltIns("pixel art")).toEqual(PIXEL_ART_THEME_IDS);
+    for (const id of LOGO_THEME_IDS) expect(getThemeArtwork(id)).toEqual({ kind: "logo", id });
+    for (const id of MOTION_SCENE_THEME_IDS) {
       expect(getThemeArtwork(id)).toEqual({ kind: "motion", id });
+    }
+    for (const id of PIXEL_ART_THEME_IDS)
+      expect(getThemeArtwork(id)).toEqual({ kind: "pixel", id });
+    for (const id of [...MOTION_THEME_IDS, ...PIXEL_ART_THEME_IDS]) {
       expect(BUILT_IN_THEMES.find((theme) => theme.id === id)?.variants?.dark).toBeDefined();
       expect(RESERVED_THEME_IDS.has(id)).toBe(true);
       expect(MOBILE_THEME_IDS).not.toContain(id);

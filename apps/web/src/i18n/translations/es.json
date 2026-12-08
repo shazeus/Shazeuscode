@@ -9080,8 +9080,9 @@
   "3a046338454e5d36": "Archivos",
   "76711c22a3f59fcb": "La API del portapapeles no está disponible al copiar el informe de error.",
   "7a679c7892b828b7": "No se pudo copiar el informe de error al portapapeles.",
-  "207c38a9d85f6d9a": "Se produjo un error inesperado en el enrutador.",
-  "8e4277cf7192b12d": "Algo salió mal.",
+  "3b3d212f73847aba": "This page couldn’t load",
+  "2c77e9c6dced6eed": "Try again or open the workspace to keep going.",
+  "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
   "8aaa4a65ac8ecb40": "Copiar error",
   "f08afb1daf7281d0": "Página no encontrada",
   "7cc75baa727b5891": [
@@ -9094,6 +9095,7 @@
   ],
   "a76e3ae104cb075e": "Ir al inicio",
   "32f0bf2767460473": "Recargar app",
+  "86a341a094d78a82": "Open workspace",
   "e1ee7933d7e81c9e": "Informe de error",
   "dc51ec5b41e61ba0": "Inicio",
   "a1c2e064ead9e88d": "No se pudo iniciar un hilo nuevo",
@@ -11885,7 +11887,6 @@
   "a4461ecfdea68985": "Aún no hay otros entornos publicados en tu cuenta. Publica uno desde otro dispositivo y aparecerá aquí.",
   "f86e7e678621647e": "No se pudo añadir el equipo",
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
-  "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
   "cd54512f1e4f9f95": "Equipos que esperan unirse",
   "2f68aa9f1c1c0454": [
     "Informado: ",
@@ -16251,6 +16252,7 @@
   "e2965944edd98775": "No se pudo instalar t3",
   "53d25c6a8148e181": "No se pudo quitar t3",
   "c5e4d388ae5d901d": "No se pudo añadir t3 al PATH",
+  "8e4277cf7192b12d": "Algo salió mal.",
   "83583d3e9211b920": [
     "Otro t3 en ",
     ["path"],

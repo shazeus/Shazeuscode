@@ -9030,8 +9030,9 @@
   "3a046338454e5d36": "Dosyalar",
   "76711c22a3f59fcb": "Hata raporu kopyalanırken Pano API kullanılamaz.",
   "7a679c7892b828b7": "Hata raporu panoya kopyalanamadı.",
-  "207c38a9d85f6d9a": "Beklenmeyen bir yönlendirici hatası oluştu.",
-  "8e4277cf7192b12d": "Bir şeyler ters gitti.",
+  "3b3d212f73847aba": "Bu sayfa yüklenemedi",
+  "2c77e9c6dced6eed": "Yeniden dene veya devam etmek için çalışma alanını aç.",
+  "d87189f4efe88d9a": "Birazdan tekrar deneyin.",
   "8aaa4a65ac8ecb40": "Kopyalama hatası",
   "f08afb1daf7281d0": "Sayfa bulunamadı",
   "7cc75baa727b5891": [
@@ -9044,6 +9045,7 @@
   ],
   "a76e3ae104cb075e": "Ana sayfaya dön",
   "32f0bf2767460473": "Uygulamayı yeniden yükle",
+  "86a341a094d78a82": "Çalışma alanını aç",
   "e1ee7933d7e81c9e": "Hata raporu",
   "dc51ec5b41e61ba0": "Ana sayfa",
   "a1c2e064ead9e88d": "Yeni bir sohbet başlatılamadı",
@@ -11808,7 +11810,6 @@
   "a4461ecfdea68985": "Henüz hesabınızda başka ortam yayınlanmadı. Başka bir cihazdan bir tane yayınladığınızda burada görünecektir.",
   "f86e7e678621647e": "Makine eklenemedi",
   "8b883c038d6b98a6": "Makine reddedilemedi",
-  "d87189f4efe88d9a": "Birazdan tekrar deneyin.",
   "cd54512f1e4f9f95": "Katılmayı bekleyen makineler",
   "2f68aa9f1c1c0454": [
     "Bildirilen: ",
@@ -16130,6 +16131,7 @@
   "e2965944edd98775": "t3 yüklenemedi",
   "53d25c6a8148e181": "t3 kaldırılamadı",
   "c5e4d388ae5d901d": "PATH'e t3 eklenemedi",
+  "8e4277cf7192b12d": "Bir şeyler ters gitti.",
   "83583d3e9211b920": [
     ["path"],
     "'deki başka bir t3, yeni bir terminalde ilk önce çalışır. Shazeuscode'leri kullanmak için kaldırın."

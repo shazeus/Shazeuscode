@@ -155,6 +155,16 @@ function RootRouteView() {
   );
 }
 
+function isStandaloneConnectionRoute(pathname: string): boolean {
+  return (
+    pathname === GUEST_PAGE_PATH ||
+    pathname === "/pair" ||
+    pathname === "/connect" ||
+    pathname === "/connect-agent" ||
+    pathname === "/approve-agent"
+  );
+}
+
 function RootRouteBranch() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { authGateState } = Route.useRouteContext();
@@ -168,16 +178,7 @@ function RootRouteBranch() {
     authGateState.status === "hosted-static",
   );
 
-  if (pathname === GUEST_PAGE_PATH) return <Outlet />;
-
-  if (
-    pathname === "/pair" ||
-    pathname === "/connect" ||
-    pathname === "/connect-agent" ||
-    pathname === "/approve-agent"
-  ) {
-    return <Outlet />;
-  }
+  if (isStandaloneConnectionRoute(pathname)) return <Outlet />;
 
   // Handle links before onboarding redirects lose them.
   if (hostedPromptLinkLanding !== null) {
@@ -256,38 +257,60 @@ function RootRouteBranch() {
 function RootRouteErrorView({ error }: ErrorComponentProps) {
   const router = useRouter();
   const gt = useGT();
-  const message = errorMessage(error) ?? gt`An unexpected router error occurred.`;
   // Router pathname rather than window.location: desktop uses hash history, where the window path is always "/".
   const pathname = useLocation({ select: (location) => location.pathname });
+  const canOpenWorkspace =
+    pathname !== "/workspace" && pathname !== "/welcome" && !isStandaloneConnectionRoute(pathname);
+  const needsReload = isChunkLoadError(error);
   const report = errorReport(error, pathname);
 
   return (
     <StandalonePage>
-      <StandalonePageHeader title={gt`Something went wrong.`} description={message} />
+      <StandalonePageHeader
+        title={gt`This page couldn’t load`}
+        description={
+          canOpenWorkspace
+            ? gt`Try again or open the workspace to keep going.`
+            : gt`Try again in a moment.`
+        }
+      />
 
       <div className="mt-5 flex flex-wrap gap-2">
         <Button
           size="sm"
-          onClick={() =>
-            isChunkLoadError(error) ? window.location.reload() : void router.invalidate()
-          }
+          onClick={() => (needsReload ? window.location.reload() : void router.invalidate())}
         >
-          <T>Try again</T>
+          {needsReload ? <T>Reload app</T> : <T>Try again</T>}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
-          <T>Reload app</T>
-        </Button>
-        <CopyErrorButton report={report} />
+        {canOpenWorkspace ? (
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link to="/workspace" replace preload={false} />}
+          >
+            <T>Open workspace</T>
+          </Button>
+        ) : null}
+        {needsReload ? null : (
+          <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
+            <T>Reload app</T>
+          </Button>
+        )}
       </div>
 
-      <div className="mt-5 overflow-hidden rounded-lg border border-border/70 bg-background/55">
-        <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
+      <details className="mt-5 rounded-lg border border-border/70 bg-background/55">
+        <summary className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
           <T>Error report</T>
-        </p>
-        <pre className="max-h-64 overflow-auto border-t border-border/70 bg-background/80 px-3 py-2 text-xs whitespace-pre-wrap text-foreground/85">
-          {report}
-        </pre>
-      </div>
+        </summary>
+        <div className="border-t border-border/70 px-3 py-3">
+          <pre className="max-h-64 overflow-auto rounded-md bg-background/80 px-3 py-2 text-xs text-foreground/85 whitespace-pre-wrap wrap-anywhere">
+            {report}
+          </pre>
+          <div className="mt-3">
+            <CopyErrorButton report={report} />
+          </div>
+        </div>
+      </details>
     </StandalonePage>
   );
 }
@@ -308,18 +331,6 @@ function CopyErrorButton({ report }: { report: string }) {
       {isCopied ? gt`Copied` : gt`Copy error`}
     </Button>
   );
-}
-
-function errorMessage(error: unknown): string | null {
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-
-  if (typeof error === "string" && error.trim().length > 0) {
-    return error;
-  }
-
-  return null;
 }
 
 function errorDetails(error: unknown): string {

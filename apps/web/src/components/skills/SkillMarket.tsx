@@ -67,6 +67,15 @@ function skillCategoryKey(item: DesktopSkillMarketEntry) {
   return item.category ? `category:${item.category}` : uncategorized;
 }
 
+function skillInstallResult(
+  item: DesktopSkillMarketEntry,
+  target: DesktopSkillTarget,
+  attempt: DesktopSkillMarketResult | undefined,
+): DesktopSkillMarketResult | undefined {
+  const localFolder = item.localInstalls?.[target];
+  return localFolder ? { status: "installed", folder: localFolder } : attempt;
+}
+
 export function openSkillMarket() {
   if (
     typeof window === "undefined" ||
@@ -148,15 +157,20 @@ function SkillMarketDialog({
   const entries = typeof catalog === "string" ? emptyCatalog : catalog;
   const favoriteIds = new Set(favoriteSlugs);
   const favorites = entries.filter((item) => favoriteIds.has(item.slug));
+  const hasLocalInventory = entries.some((item) => item.localInstalls !== undefined);
+  const inventoryIncomplete = entries.some(
+    (item) => item.localInstalls !== undefined && item.localInstalls[target] === undefined,
+  );
   const installed = entries.filter(
-    (item) => results[`${target}:${item.slug}`]?.status === "installed",
+    (item) =>
+      skillInstallResult(item, target, results[`${target}:${item.slug}`])?.status === "installed",
   );
   const terms = searchText(query, locale).trim().split(/\s+/).filter(Boolean);
   const source = { all: entries, favorites, installed }[filter];
   const emptySourceTitle = {
     all: copy.noCatalog,
     favorites: favoriteIds.size === 0 ? copy.noFavorites : copy.favoritesUnavailable,
-    installed: copy.noInstalls,
+    installed: inventoryIncomplete ? copy.installCheckUnavailable : copy.noInstalls,
   }[filter];
   const matchingSearch = source.filter((item) => {
     if (terms.length === 0) return true;
@@ -204,12 +218,14 @@ function SkillMarketDialog({
   }, [selected]);
 
   async function refresh() {
+    if (installInFlight.current) return;
     const request = ++latestRequest.current;
     setCatalog("loading");
     const items = await market.list(locale).catch(() => null);
     if (request !== latestRequest.current) return;
     setCatalog(items ?? "failed");
     if (items) {
+      if (items.some((item) => item.localInstalls !== undefined)) setResults({});
       setCategoryFilter((current) =>
         items.some((item) => skillCategoryKey(item) === current) ? current : allCategories,
       );
@@ -244,7 +260,7 @@ function SkillMarketDialog({
   }
 
   async function install(item: DesktopSkillMarketEntry) {
-    if (installInFlight.current) return;
+    if (installInFlight.current || catalog === "loading") return;
     installInFlight.current = true;
     const key = `${target}:${item.slug}`;
     setPending(key);
@@ -332,7 +348,7 @@ function SkillMarketDialog({
                 variant="outline"
                 size="icon-lg"
                 aria-label={copy.refresh}
-                aria-disabled={catalog === "loading"}
+                aria-disabled={catalog === "loading" || pending !== null}
                 onClick={() => {
                   if (catalog !== "loading") void refresh();
                 }}
@@ -455,7 +471,7 @@ function SkillMarketDialog({
                   {filter === "favorites" && favoriteIds.size === 0 && (
                     <EmptyDescription>{copy.favoritesHint}</EmptyDescription>
                   )}
-                  {filter === "installed" && source.length === 0 && (
+                  {filter === "installed" && source.length === 0 && !hasLocalInventory && (
                     <EmptyDescription>{copy.installHistory}</EmptyDescription>
                   )}
                 </EmptyHeader>
@@ -492,6 +508,11 @@ function SkillMarketDialog({
               </Empty>
             ) : (
               <>
+                {filter === "installed" && inventoryIncomplete && (
+                  <p role="status" className="pt-3 text-xs text-muted-foreground">
+                    {copy.installCheckPartial}
+                  </p>
+                )}
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3 py-4">
                   {filtered.slice(0, visible).map((item) => {
                     const key = `${target}:${item.slug}`;
@@ -501,7 +522,7 @@ function SkillMarketDialog({
                         item={item}
                         copy={copy}
                         pending={pending === key}
-                        result={results[key]}
+                        result={skillInstallResult(item, target, results[key])}
                         favorite={favoriteIds.has(item.slug)}
                         onToggleFavorite={() => {
                           if (filter === "favorites") {
@@ -551,7 +572,7 @@ function SkillMarketDialog({
             sourceUrl={`${base}/${encodeURIComponent(selected.slug)}`}
             pending={pending === selectedKey}
             otherInstallPending={pending !== null && pending !== selectedKey}
-            result={results[selectedKey]}
+            result={skillInstallResult(selected, target, results[selectedKey])}
             favorite={favoriteIds.has(selected.slug)}
             onToggleFavorite={() => toggleFavorite(selected.slug)}
             onBack={() => setSelected(null)}

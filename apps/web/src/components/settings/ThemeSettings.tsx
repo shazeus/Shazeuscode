@@ -53,12 +53,11 @@ import { ThemeImportDialog } from "./ThemeImportDialog";
 import { useSearchableSetting } from "./settingsSearch";
 import { useThemeEditorStore } from "./themeEditorStore";
 import {
+  artworkCategories,
   getSavedThemeGalleryEntries,
   getThemeArtwork,
   getThemeGalleryCopy,
   getThemeSearchTerms,
-  isPhotoTheme,
-  isMotionTheme,
   matchesThemeSearch,
   themeGalleryCategories,
   type ThemeArtwork,
@@ -83,18 +82,20 @@ function ThemeGalleryGroup({
   title,
   showTitle,
   artwork,
+  showMotionControl = false,
   children,
 }: {
   title: string;
   showTitle: boolean;
   artwork?: ThemeArtwork["kind"];
+  showMotionControl?: boolean;
   children: ReactNode;
 }) {
   return (
     <section aria-label={title} className="space-y-2.5">
       {showTitle ? <h4 className="text-sm font-medium text-foreground">{title}</h4> : null}
       {artwork === "photo" ? <PhotoWallpaperSetting /> : null}
-      {artwork === "motion" ? <MotionWallpaperSetting /> : null}
+      {showMotionControl ? <MotionWallpaperSetting /> : null}
       <div
         className={cn(
           "grid gap-3",
@@ -849,37 +850,48 @@ export function ThemeLibrary({
     matchesThemeSearch(terms, card, true),
   );
   const builtInMatches = BUILT_IN_THEMES.filter((theme) => matchesThemeSearch(terms, theme, true));
-  const photoMatches = builtInMatches.filter((theme) => isPhotoTheme(theme.id));
-  const motionMatches = builtInMatches.filter((theme) => isMotionTheme(theme.id));
-  const paletteMatches = builtInMatches.filter((theme) => !getThemeArtwork(theme.id));
+  const wallpaperMatches: Record<ThemeArtwork["kind"], ThemeDefinition[]> = {
+    motion: [],
+    pixel: [],
+    photo: [],
+    logo: [],
+  };
+  const paletteMatches: ThemeDefinition[] = [];
+  for (const theme of builtInMatches) {
+    const artwork = getThemeArtwork(theme.id);
+    if (artwork) wallpaperMatches[artwork.kind].push(theme);
+    else paletteMatches.push(theme);
+  }
   const savedThemeIds = new Set(customThemes.map((theme) => theme.id));
   const publishedMatches = environmentThemes.filter(
     (theme) => !savedThemeIds.has(theme.id) && matchesThemeSearch(terms, theme),
   );
   const savedMatches = getSavedThemeGalleryEntries(customThemes, terms, selectedThemeIds);
   const groupedCounts = {
-    photos: photoMatches.length,
-    motion: motionMatches.length,
+    photos: wallpaperMatches.photo.length,
+    motion: wallpaperMatches.motion.length,
+    pixel: wallpaperMatches.pixel.length,
+    logos: wallpaperMatches.logo.length,
     palettes: standardMatches.length + paletteMatches.length,
     library: publishedMatches.length + savedMatches.all.length,
   };
   const counts = {
     ...groupedCounts,
-    all:
-      groupedCounts.photos + groupedCounts.motion + groupedCounts.palettes + groupedCounts.library,
+    all: Object.values(groupedCounts).reduce((total, count) => total + count, 0),
     selected:
       [...standardMatches, ...builtInMatches, ...publishedMatches].filter(({ id }) =>
         selectedThemeIds.has(id),
       ).length + savedMatches.selected.length,
   };
-  const photoThemes = photoMatches.filter(inCurrentSelection);
-  const motionThemes = motionMatches.filter(inCurrentSelection);
+  const artworkGroups = (Object.keys(artworkCategories) as ReadonlyArray<ThemeArtwork["kind"]>)
+    .filter((kind) => showGroupHeadings || category === artworkCategories[kind])
+    .map((kind) => ({ kind, themes: wallpaperMatches[kind].filter(inCurrentSelection) }))
+    .filter(({ themes }) => themes.length > 0);
+  const hasSceneGroup = artworkGroups.some(({ kind }) => kind === "motion");
   const standardThemes = standardMatches.filter(inCurrentSelection);
   const paletteThemes = paletteMatches.filter(inCurrentSelection);
   const publishedThemes = publishedMatches.filter(inCurrentSelection);
   const savedThemeCollections = selectedOnly ? savedMatches.selected : savedMatches.all;
-  const showPhotos = (showGroupHeadings || category === "photos") && photoThemes.length > 0;
-  const showMotion = (showGroupHeadings || category === "motion") && motionThemes.length > 0;
   const showPalettes =
     (showGroupHeadings || category === "palettes") &&
     standardThemes.length + paletteThemes.length > 0;
@@ -954,8 +966,10 @@ export function ThemeLibrary({
   ) => (
     <ThemeGalleryGroup
       artwork={kind}
+      key={kind}
+      showMotionControl={kind === "motion" || (kind === "logo" && !hasSceneGroup)}
       showTitle={showGroupHeadings}
-      title={kind === "photo" ? copy.photos : copy.motion}
+      title={copy[artworkCategories[kind]]}
     >
       {themes.map((theme) => {
         const artwork = getThemeArtwork(theme.id);
@@ -1151,8 +1165,7 @@ export function ThemeLibrary({
         ref={themeResultsRef}
         onKeyDown={handleResultKeyDown}
       >
-        {showPhotos ? renderWallpaperThemes("photo", photoThemes) : null}
-        {showMotion ? renderWallpaperThemes("motion", motionThemes) : null}
+        {artworkGroups.map(({ kind, themes }) => renderWallpaperThemes(kind, themes))}
         {showPalettes ? renderPalettes() : null}
         {showLibrary ? renderLibrary() : null}
         {noResults ? (

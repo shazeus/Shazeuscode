@@ -1,7 +1,13 @@
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { threadErrorText } from "@t3tools/client-runtime/state/threads";
 import { useGT, useLocale, useMessages } from "gt-react";
-import { ChevronDownIcon, ClipboardCopyIcon, HistoryIcon, ListIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  HistoryIcon,
+  ListIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -12,7 +18,9 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/men
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { toastManager } from "../ui/toast";
 import {
+  downloadConversationTranscript,
   getConversationTranscriptCopy,
+  type ConversationTranscript,
   type ConversationTranscriptCopy,
 } from "./conversationTranscript";
 import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
@@ -26,7 +34,9 @@ interface TimelineNavigatorProps {
   historyControls: MessagesTimelineHistoryControls | undefined;
   timestampFormat: TimestampFormat;
   onSelect: (item: TimelineMinimapItem) => void;
-  readTranscript?: ((copy: ConversationTranscriptCopy) => string | null) | undefined;
+  readTranscript?:
+    | ((copy: ConversationTranscriptCopy) => ConversationTranscript | null)
+    | undefined;
 }
 
 export function TimelineNavigator(props: TimelineNavigatorProps) {
@@ -77,12 +87,12 @@ function TimelineNavigatorItems({
     if (item) onSelect(item);
   });
   const copyTranscript = () => {
-    const markdown = readTranscript?.(transcriptCopy);
-    if (!markdown) {
+    const transcript = readTranscript?.(transcriptCopy);
+    if (!transcript) {
       toastManager.add({ type: "error", title: transcriptCopy.failed });
       return;
     }
-    void writeTextToClipboard(markdown).then(
+    void writeTextToClipboard(transcript.markdown).then(
       () => toastManager.add({ type: "success", title: transcriptCopy.copied }),
       (error: unknown) =>
         toastManager.add({
@@ -92,6 +102,22 @@ function TimelineNavigatorItems({
         }),
     );
   };
+  const downloadTranscript = () => {
+    const transcript = readTranscript?.(transcriptCopy);
+    if (!transcript) {
+      toastManager.add({ type: "error", title: transcriptCopy.downloadFailed });
+      return;
+    }
+    try {
+      downloadConversationTranscript(transcript);
+    } catch (error) {
+      toastManager.add({
+        type: "error",
+        title: transcriptCopy.downloadFailed,
+        description: error instanceof Error ? error.message : undefined,
+      });
+    }
+  };
 
   return (
     <>
@@ -100,6 +126,10 @@ function TimelineNavigatorItems({
           <MenuItem density="touch" onClick={copyTranscript}>
             <ClipboardCopyIcon aria-hidden />
             <span className="min-w-0 wrap-anywhere">{transcriptCopy.action}</span>
+          </MenuItem>
+          <MenuItem density="touch" onClick={downloadTranscript}>
+            <DownloadIcon aria-hidden />
+            <span className="min-w-0 wrap-anywhere">{transcriptCopy.download}</span>
           </MenuItem>
           {visibleItems.length > 0 || historyControls?.hasMoreHistory ? <MenuSeparator /> : null}
         </>
