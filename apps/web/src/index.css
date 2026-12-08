@@ -1586,6 +1586,58 @@ html[data-scode-photo-wallpaper="vivid"] {
   }
 }
 
+@utility scode-wallpaper-work-log-panel {
+  --work-log-edge: color-mix(in srgb, var(--card-foreground) 14%, transparent);
+  max-inline-size: 42rem;
+
+  & > :first-child:not(:empty) {
+    padding: 0.12rem 0.5rem;
+    border-inline: 1px solid var(--work-log-edge);
+    background: var(--card);
+  }
+
+  &[data-work-log-start] > :first-child {
+    padding-block-start: 0.4rem;
+    border-block-start: 1px solid var(--work-log-edge);
+    border-start-start-radius: var(--radius-xl);
+    border-start-end-radius: var(--radius-xl);
+  }
+
+  &[data-work-log-end] {
+    padding-block-end: 0.65rem;
+
+    & > :first-child {
+      padding-block-end: 0.4rem;
+      border-block-end: 1px solid var(--work-log-edge);
+      border-end-start-radius: var(--radius-xl);
+      border-end-end-radius: var(--radius-xl);
+      box-shadow: 0 10px 18px -13px rgb(0 0 0 / 0.58);
+    }
+  }
+
+  &[data-work-log-start][data-work-log-end] {
+    inline-size: fit-content;
+    max-inline-size: min(100%, 42rem);
+  }
+
+  &[data-work-log-notice] > :first-child:not(:empty) {
+    padding: 0.48rem 0.6rem;
+  }
+
+  &[data-work-log-notice]:not([data-work-log-start]) > :first-child:not(:empty) {
+    border-block-start: 1px solid var(--work-log-edge);
+  }
+
+  & [data-work-log-warning-label] {
+    color: var(--contrast-card-foreground);
+  }
+
+  & [data-work-log-output] {
+    @apply rounded-md border border-border/60 bg-code px-3 py-2;
+    color: var(--code-foreground);
+  }
+}
+
 /* Keep the photograph fixed while the sidebar slides or resizes. */
 html:not([data-scode-photo-wallpaper="hidden"]):is(
     [data-theme-id="scode-obsidyen"],
@@ -1660,55 +1712,7 @@ html:not([data-scode-photo-wallpaper="hidden"]):is(
     }
 
     & [data-work-log-panel] {
-      --work-log-edge: color-mix(in srgb, var(--card-foreground) 14%, transparent);
-      max-inline-size: 42rem;
-
-      & > :first-child:not(:empty) {
-        padding: 0.12rem 0.5rem;
-        border-inline: 1px solid var(--work-log-edge);
-        background: var(--card);
-      }
-
-      &[data-work-log-start] > :first-child {
-        padding-block-start: 0.4rem;
-        border-block-start: 1px solid var(--work-log-edge);
-        border-start-start-radius: var(--radius-xl);
-        border-start-end-radius: var(--radius-xl);
-      }
-
-      &[data-work-log-end] {
-        padding-block-end: 0.65rem;
-
-        & > :first-child {
-          padding-block-end: 0.4rem;
-          border-block-end: 1px solid var(--work-log-edge);
-          border-end-start-radius: var(--radius-xl);
-          border-end-end-radius: var(--radius-xl);
-          box-shadow: 0 10px 18px -13px rgb(0 0 0 / 0.58);
-        }
-      }
-
-      &[data-work-log-start][data-work-log-end] {
-        inline-size: fit-content;
-        max-inline-size: min(100%, 42rem);
-      }
-
-      &[data-work-log-notice] > :first-child:not(:empty) {
-        padding: 0.48rem 0.6rem;
-      }
-
-      &[data-work-log-notice]:not([data-work-log-start]) > :first-child:not(:empty) {
-        border-block-start: 1px solid var(--work-log-edge);
-      }
-
-      & [data-work-log-warning-label] {
-        color: var(--contrast-card-foreground);
-      }
-    }
-
-    & [data-work-log-output] {
-      @apply rounded-md border border-border/60 bg-code px-3 py-2;
-      color: var(--code-foreground);
+      @apply scode-wallpaper-work-log-panel;
     }
 
     &

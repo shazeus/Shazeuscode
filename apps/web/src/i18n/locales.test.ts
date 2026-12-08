@@ -5,6 +5,7 @@ import { resolveWebLocaleSelection } from "./locales";
 describe("resolveWebLocaleSelection", () => {
   it.each([
     ["system", ["zh-TW", "en-GB"], "en", undefined],
+    ["system", ["tr-TR", "en-GB"], "tr", undefined],
     ["de", ["en-US"], "de", "de"],
   ] as const)("%s with browser languages %j", (language, browserLocales, catalog, formatting) => {
     expect(resolveWebLocaleSelection(language, browserLocales)).toEqual({
@@ -26,6 +27,14 @@ describe("resolveWebLocaleSelection", () => {
     expect(resolveWebLocaleSelection("de", pinned, ["fr-FR"])).toEqual({
       catalogLocale: "de",
       formattingLocale: "de",
+    });
+    expect(resolveWebLocaleSelection("system", ["en-US"], ["tr-TR", "en-GB"])).toEqual({
+      catalogLocale: "tr",
+      formattingLocale: undefined,
+    });
+    expect(resolveWebLocaleSelection("en", ["en-US"], ["tr-TR", "en-GB"])).toEqual({
+      catalogLocale: "en",
+      formattingLocale: undefined,
     });
   });
 });

@@ -61,6 +61,33 @@
   --scode-wallpaper-focus: 50% 65%;
 }
 
+:is(html[data-theme-id="scode-night-train"], [data-scode-motion-preview="scode-night-train"]) {
+  --scode-motion-still: url("/themes/motion/night-train-still.webp");
+  --scode-motion-scene: url("/themes/motion/night-train.svg");
+  --scode-wallpaper-focus: 66% 54%;
+}
+
+:is(html[data-theme-id="scode-sky-islands"], [data-scode-motion-preview="scode-sky-islands"]) {
+  --scode-motion-still: url("/themes/motion/sky-islands-still.webp");
+  --scode-motion-scene: url("/themes/motion/sky-islands.svg");
+  --scode-wallpaper-focus: 52% 54%;
+}
+
+:is(html[data-theme-id="scode-turtle-lagoon"], [data-scode-motion-preview="scode-turtle-lagoon"]) {
+  --scode-motion-still: url("/themes/motion/turtle-lagoon-still.webp");
+  --scode-motion-scene: url("/themes/motion/turtle-lagoon.svg");
+  --scode-wallpaper-focus: 44% 63%;
+}
+
+:is(
+  html[data-theme-id="scode-beach-bungalow"],
+  [data-scode-motion-preview="scode-beach-bungalow"]
+) {
+  --scode-motion-still: url("/themes/motion/beach-bungalow-still.webp");
+  --scode-motion-scene: url("/themes/motion/beach-bungalow.svg");
+  --scode-wallpaper-focus: 57% 63%;
+}
+
 :is(html[data-theme-id="scode-morning-light"], [data-scode-motion-preview="scode-morning-light"]) {
   --scode-motion-still: url("/themes/motion/morning-light-still.webp");
   --scode-motion-scene: url("/themes/motion/morning-light.svg");
@@ -189,6 +216,10 @@ html:is(
     [data-theme-id="scode-digital-rain"],
     [data-theme-id="scode-pixel-cosmos"],
     [data-theme-id="scode-aquarium"],
+    [data-theme-id="scode-night-train"],
+    [data-theme-id="scode-sky-islands"],
+    [data-theme-id="scode-turtle-lagoon"],
+    [data-theme-id="scode-beach-bungalow"],
     [data-theme-id="scode-morning-light"],
     [data-theme-id="scode-fireside"],
     [data-theme-id="scode-northern-lights"],
@@ -314,7 +345,11 @@ html:is(
       }
     }
 
-    & :is([data-work-log-panel], [data-timeline-row-kind="event"]) > :first-child:not(:empty) {
+    & [data-work-log-panel] {
+      @apply scode-wallpaper-work-log-panel;
+    }
+
+    & [data-timeline-row-kind="event"] > :first-child:not(:empty) {
       @apply rounded-md bg-card px-2;
     }
   }

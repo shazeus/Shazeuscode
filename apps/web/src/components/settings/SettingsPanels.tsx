@@ -6,7 +6,7 @@ import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { CheckIcon } from "lucide-react";
-import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
+import { msg, T, useGT, useLocale, useMessages, plural, part, type Msg } from "gt-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import {
@@ -868,6 +868,7 @@ function AutoSettleDaysInput({
 
 export function GeneralSettingsPanel() {
   const gt = useGT();
+  const activeLocale = useLocale();
   const m = useMessages();
   const setting = useSearchableSetting();
   const settings = useScopedSettings();
@@ -1184,18 +1185,26 @@ export function GeneralSettingsPanel() {
                 }
               }}
             >
-              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`App language`}>
+              <SelectTrigger size="sm" className="w-full sm:w-56" aria-label={gt`App language`}>
                 <SelectValue>
-                  {languageValue === SYSTEM_LANGUAGE
-                    ? gt`Use system language`
-                    : nativeLanguageName(languageValue)}
+                  {languageValue === SYSTEM_LANGUAGE ? (
+                    <>
+                      {gt`Use system language`}
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        <span lang={activeLocale}>{nativeLanguageName(activeLocale)}</span>
+                      </span>
+                    </>
+                  ) : (
+                    <span lang={languageValue}>{nativeLanguageName(languageValue)}</span>
+                  )}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
                 <SelectItem value={SYSTEM_LANGUAGE}>{gt`Use system language`}</SelectItem>
                 {SUPPORTED_LOCALES.map((locale) => (
                   <SelectItem key={locale} value={locale}>
-                    {nativeLanguageName(locale)}
+                    <span lang={locale}>{nativeLanguageName(locale)}</span>
                   </SelectItem>
                 ))}
               </SelectPopup>

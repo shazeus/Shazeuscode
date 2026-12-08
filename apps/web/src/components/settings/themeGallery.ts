@@ -193,8 +193,17 @@ const galleryCopy = {
     preview: (label: string) => `Preview ${label}`,
     assigned: (modes: string) => `Selected for ${modes}`,
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
-    previewHint: "See how your chat looks in light and dark mode before applying this theme.",
+    previewHint: "View the wallpaper on its own or behind a sample conversation.",
+    previewView: "Preview content",
     previewMode: "Preview appearance",
+    previewWallpaper: "Wallpaper",
+    previewWorkspace: "Chat",
+    previewThread: "New chat",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
+    previewUserMessage: "Can you check the latest changes?",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
+    previewAssistantMessage: "I checked the changes and verified the tests pass.",
+    previewComposer: "Write a message",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
     motionPreviewHint: "The preview follows your motion settings.",
     motionPlayback: "Play animated wallpapers",
@@ -234,8 +243,17 @@ const galleryCopy = {
     preview: (label: string) => `${label} temasını önizle`,
     assigned: (modes: string) => `Seçili modlar: ${modes}`,
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
-    previewHint: "Temayı uygulamadan önce sohbetin açık ve koyu modda nasıl göründüğüne bakın.",
+    previewHint: "Duvar kâğıdını tek başına veya örnek bir sohbetle önizleyin.",
+    previewView: "Önizleme içeriği",
     previewMode: "Önizleme modu",
+    previewWallpaper: "Duvar kâğıdı",
+    previewWorkspace: "Sohbet",
+    previewThread: "Yeni sohbet",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
+    previewUserMessage: "Son değişikliklere bakar mısın?",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
+    previewAssistantMessage: "Değişiklikleri inceledim. Testler geçti.",
+    previewComposer: "Mesaj yaz",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
     motionPreviewHint: "Önizleme, hareket ayarlarınızı kullanır.",
     motionPlayback: "Hareketli arka planları oynat",

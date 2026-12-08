@@ -15,13 +15,20 @@ export function ThemeWallpaperArtwork({
   appearance,
   artwork,
   colors,
-  thumbnail = false,
-}: Pick<WireframePane, "appearance" | "colors"> & { artwork: ThemeArtwork; thumbnail?: boolean }) {
+  presentation = "workspace",
+}: Pick<WireframePane, "appearance" | "colors"> & {
+  artwork: ThemeArtwork;
+  presentation?: "workspace" | "wallpaper" | "thumbnail";
+}) {
   if (artwork.kind === "photo") {
-    return thumbnail ? (
+    return presentation !== "workspace" ? (
       <span
         aria-hidden
-        className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
+        className={cn(
+          "absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)]",
+          presentation === "thumbnail" &&
+            "motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]",
+        )}
       />
     ) : (
       <span
@@ -47,6 +54,7 @@ export function ThemeWallpaperArtwork({
       style={
         {
           backgroundColor: colors.canvas,
+          "--scode-preview-tint": presentation === "wallpaper" ? "transparent" : undefined,
           [pixelArt ? "--scode-pixel-preview-canvas" : "--scode-motion-preview-canvas"]:
             colors.canvas,
           [pixelArt ? "--scode-pixel-preview-ink" : "--scode-motion-preview-ink"]: colors.accent,

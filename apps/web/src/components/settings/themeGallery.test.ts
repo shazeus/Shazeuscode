@@ -27,7 +27,7 @@ describe("theme gallery search", () => {
   it("matches English aliases and Turkish names with or without accents", () => {
     expect(searchBuiltIns("Scode Coast")).toEqual(["scode-kiyi", "scode-moonlit-coast"]);
     expect(searchBuiltIns("SCODE KIYI")).toEqual(["scode-kiyi", "scode-moonlit-coast"]);
-    expect(searchBuiltIns("lagün")).toEqual(["scode-lagun"]);
+    expect(searchBuiltIns("lagün")).toEqual(["scode-lagun", "scode-turtle-lagoon"]);
     expect(searchBuiltIns("digital rain")).toEqual(["scode-digital-rain"]);
     expect(searchBuiltIns("dijital yağmur")).toEqual(["scode-digital-rain"]);
     expect(searchBuiltIns("aquarium fish")).toEqual(["scode-aquarium"]);
@@ -36,6 +36,10 @@ describe("theme gallery search", () => {
     expect(searchBuiltIns("morning light")).toEqual(["scode-morning-light"]);
     expect(searchBuiltIns("kuzey isiklari")).toEqual(["scode-northern-lights"]);
     expect(searchBuiltIns("cat café mocha")).toEqual(["scode-cat-cafe"]);
+    expect(searchBuiltIns("gece treni")).toEqual(["scode-night-train"]);
+    expect(searchBuiltIns("sky islands")).toEqual(["scode-sky-islands"]);
+    expect(searchBuiltIns("kaplumbaga lagunu")).toEqual(["scode-turtle-lagoon"]);
+    expect(searchBuiltIns("sahil kulubesi")).toEqual(["scode-beach-bungalow"]);
   });
 
   it("keeps favorite presets distinct and preserves the order of other favorites", () => {

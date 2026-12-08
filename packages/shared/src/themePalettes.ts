@@ -7,6 +7,10 @@ export const LOGO_THEME_IDS = [
 
 export const MOTION_SCENE_THEME_IDS = [
   "scode-aquarium",
+  "scode-night-train",
+  "scode-sky-islands",
+  "scode-turtle-lagoon",
+  "scode-beach-bungalow",
   "scode-morning-light",
   "scode-fireside",
   "scode-northern-lights",
@@ -541,6 +545,10 @@ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   scodeTheme("scode-dither", "Scode Dither", 309, 0.4),
   scodeTheme("scode-halftone", "Scode Halftone", 25, 0.65),
   scodeTheme("scode-aquarium", "Scode Akvaryum", 201, 0.6),
+  scodeTheme("scode-night-train", "Scode Gece Treni", 38, 0.47),
+  scodeTheme("scode-sky-islands", "Scode Gökyüzü Adaları", 233, 0.56),
+  scodeTheme("scode-turtle-lagoon", "Scode Kaplumbağa Lagünü", 190, 0.56),
+  scodeTheme("scode-beach-bungalow", "Scode Sahil Kulübesi", 50, 0.6),
   scodeTheme("scode-morning-light", "Scode Sabah Işığı", 77, 0.42),
   scodeTheme("scode-fireside", "Scode Şömine", 41, 0.34),
   scodeTheme("scode-northern-lights", "Scode Kuzey Işıkları", 167, 0.55),

@@ -31,7 +31,7 @@ function applyLanguageSetting(): void {
   requestedLocale = resolveWebLocaleSelection(
     getClientSettings().language,
     navigator.languages,
-    window.desktopBridge?.getPreferredSystemLanguages(),
+    window.desktopBridge?.getPreferredSystemLanguages?.(),
   );
   try {
     localStorage.setItem("shazeuscode:ui-language", requestedLocale.catalogLocale);
