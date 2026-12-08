@@ -467,6 +467,7 @@ export function AppSidebarLayout({
       <SidebarProvider
         className="h-dvh! min-h-0!"
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
+        data-scode-workspace=""
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >
@@ -485,11 +486,10 @@ export function AppSidebarLayout({
                 <feDisplacementMap
                   in="SourceGraphic"
                   in2="refraction"
-                  scale="32"
+                  scale="18"
                   xChannelSelector="R"
                   yChannelSelector="G"
                 />
-                <feGaussianBlur stdDeviation="5" />
               </filter>
             </svg>
             <Sidebar
