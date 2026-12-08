@@ -46,6 +46,13 @@ export const skillMarketCopy = {
     exists: "Destination already exists",
     existsExplanation: "The existing folder or file was left untouched.",
     installLocation: "Installation directory",
+    openInstalledFolder: "Open installed folder",
+    openFolderErrors: {
+      notFound: "This installation could not be verified. Go back and refresh the catalog.",
+      ambiguous: "More than one local folder matches this skill.",
+      unavailable: "The installation folders could not be checked.",
+      failed: "Could not open the installed folder.",
+    },
     otherInstall: "Another skill is installing.",
   },
   tr: {
@@ -94,6 +101,13 @@ export const skillMarketCopy = {
     exists: "Hedef zaten var",
     existsExplanation: "Mevcut klasör veya dosya korundu.",
     installLocation: "Kurulum dizini",
+    openInstalledFolder: "Kurulum klasörünü aç",
+    openFolderErrors: {
+      notFound: "Bu kurulum doğrulanamadı. Geri dönüp kataloğu yenile.",
+      ambiguous: "Bu beceriye uyan birden fazla yerel klasör var.",
+      unavailable: "Kurulum klasörleri kontrol edilemedi.",
+      failed: "Kurulum klasörü açılamadı.",
+    },
     otherInstall: "Başka bir beceri kuruluyor.",
   },
 };

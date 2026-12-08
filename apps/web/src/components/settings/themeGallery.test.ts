@@ -13,6 +13,7 @@ import {
   getThemeArtwork,
   getThemeSearchTerms,
   matchesThemeSearch,
+  toggleFavoriteThemePreset,
 } from "./themeGallery";
 
 function searchBuiltIns(query: string) {
@@ -32,6 +33,20 @@ describe("theme gallery search", () => {
     expect(searchBuiltIns("aquarium fish")).toEqual(["scode-aquarium"]);
     expect(searchBuiltIns("akvaryum balik")).toEqual(["scode-aquarium"]);
     expect(searchBuiltIns("mountain sunset")).toEqual(["scode-pixel-dusk"]);
+    expect(searchBuiltIns("morning light")).toEqual(["scode-morning-light"]);
+    expect(searchBuiltIns("kuzey isiklari")).toEqual(["scode-northern-lights"]);
+    expect(searchBuiltIns("cat café mocha")).toEqual(["scode-cat-cafe"]);
+  });
+
+  it("keeps favorite presets distinct and preserves the order of other favorites", () => {
+    const original = ["default", "scode-fireside"];
+    const added = toggleFavoriteThemePreset(original, "scode-morning-light");
+    expect(added).toEqual(["default", "scode-fireside", "scode-morning-light"]);
+    expect(toggleFavoriteThemePreset(added, "scode-fireside")).toEqual([
+      "default",
+      "scode-morning-light",
+    ]);
+    expect(original).toEqual(["default", "scode-fireside"]);
   });
 
   it("registers the separate artwork categories for both appearances", () => {

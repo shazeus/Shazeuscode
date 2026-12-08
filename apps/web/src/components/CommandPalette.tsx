@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
@@ -287,6 +288,7 @@ import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { openSkillMarket } from "./skills/SkillMarket";
+import { getThemeSearchTerms, matchesThemeSearch } from "./settings/themeGallery";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
@@ -1986,6 +1988,43 @@ function OpenCommandPaletteDialog(props: {
       icon: <Layers3Icon className={ITEM_ICON_CLASS} />,
       run: async () => openSkillMarket(),
     });
+  }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:theme-library",
+    searchTerms: ["themes", "wallpapers", "appearance", "temalar", "görünüm", "arka plan"],
+    title: gt`Open theme library`,
+    icon: <PaletteIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({
+        to: "/settings/appearance",
+        search: { themeQuery: undefined },
+        hash: "appearance",
+      });
+    },
+  });
+
+  const themeSearchTerms = getThemeSearchTerms(deferredQuery);
+  if (themeSearchTerms.length > 0) {
+    for (const theme of BUILT_IN_THEMES) {
+      if (!matchesThemeSearch(themeSearchTerms, theme, true)) continue;
+      actionItems.push({
+        kind: "action",
+        value: `action:find-theme:${theme.id}`,
+        searchTerms: [deferredQuery, theme.id],
+        title: theme.label,
+        description: gt`Open theme library`,
+        icon: <PaletteIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          await navigate({
+            to: "/settings/appearance",
+            search: { themeQuery: theme.id },
+            hash: "appearance",
+          });
+        },
+      });
+    }
   }
 
   actionItems.push({

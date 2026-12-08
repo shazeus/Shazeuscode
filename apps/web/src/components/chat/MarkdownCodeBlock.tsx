@@ -105,7 +105,13 @@ function MarkdownCodeBlockTitleContent({
     return (
       <>
         <PierreEntryIcon pathValue={fenceTitle} kind="file" theme={theme} className="size-3.5" />
-        <span className="truncate">{fenceTitle}</span>
+        <SharedTooltipTrigger
+          label={fenceTitle}
+          variant="path"
+          render={<span className="min-w-0 truncate" />}
+        >
+          {fenceTitle}
+        </SharedTooltipTrigger>
       </>
     );
   }
@@ -168,7 +174,7 @@ export function MarkdownCodeBlock({
   const defaultWrapped = useClientSettings((settings) => settings.wordWrap);
   const [wrapOverride, setWrapOverride] = useState<boolean | null>(null);
   const wrapped = wrapOverride ?? defaultWrapped;
-  const wrapLabel = wrapped ? gt`Disable line wrap` : gt`Wrap lines`;
+  const wrapLabel = gt`Wrap lines`;
   const copyLabel = copied ? gt`Copied` : gt`Copy code`;
   const command = code.trim();
   const canRun =
@@ -222,13 +228,13 @@ export function MarkdownCodeBlock({
       headerProps={THREAD_FIND_IGNORE_PROPS}
       actions={
         <span
-          className="flex items-center gap-0.5"
-          role="toolbar"
+          className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-0.5"
+          role="group"
           aria-label={gt`Code block actions`}
         >
           {canWrap ? (
             <SharedTooltipTrigger
-              label={wrapLabel}
+              label={wrapped ? gt`Disable line wrap` : wrapLabel}
               render={
                 <Button
                   type="button"
@@ -264,7 +270,22 @@ export function MarkdownCodeBlock({
         </span>
       }
     >
-      {children}
+      {canWrap ? (
+        <div
+          role={wrapped ? undefined : "region"}
+          aria-label={wrapped ? undefined : (fenceTitle ?? gt`Language: ${{ language }}`)}
+          tabIndex={wrapped ? undefined : 0}
+          className={cn(
+            "min-w-0",
+            !wrapped &&
+              "overflow-x-auto overscroll-x-contain [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          )}
+        >
+          <div className={wrapped ? undefined : "w-max min-w-full"}>{children}</div>
+        </div>
+      ) : (
+        children
+      )}
     </MarkdownCodeBlockFrame>
   );
 }

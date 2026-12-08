@@ -20,8 +20,10 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import * as Schema from "effect/Schema";
 import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import { useEnvironmentThemeDefinitions } from "../../hooks/useEnvironmentTheme";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { readThemeHalvesRaw } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
 import {
@@ -49,17 +51,20 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { MotionWallpaperSetting } from "./MotionWallpaperSetting";
 import { PhotoWallpaperSetting } from "./PhotoWallpaperSetting";
+import { ThemeFavoriteButton } from "./ThemeFavoriteButton";
 import { ThemeImportDialog } from "./ThemeImportDialog";
 import { useSearchableSetting } from "./settingsSearch";
 import { useThemeEditorStore } from "./themeEditorStore";
 import {
   artworkCategories,
+  FAVORITE_THEME_PRESETS_KEY,
   getSavedThemeGalleryEntries,
   getThemeArtwork,
   getThemeGalleryCopy,
   getThemeSearchTerms,
   matchesThemeSearch,
   themeGalleryCategories,
+  toggleFavoriteThemePreset,
   type ThemeArtwork,
   type ThemeGalleryCategory,
 } from "./themeGallery";
@@ -77,6 +82,8 @@ import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, useLocale, plural, part } from "gt-react";
 
 const themeResultSelector = "button[data-theme-gallery-result]";
+const emptyFavoriteThemeIds: ReadonlyArray<string> = [];
+const FavoriteThemeIds = Schema.Array(Schema.String);
 
 function ThemeGalleryGroup({
   title,
@@ -159,6 +166,7 @@ function ThemeLibraryCard({
   onDuplicate,
   onDownload,
   onRemove,
+  favorite,
   variantNavigation,
 }: {
   theme: ThemeCardDefinition;
@@ -170,6 +178,7 @@ function ThemeLibraryCard({
   onDuplicate?: () => void;
   onDownload?: () => void;
   onRemove?: () => void;
+  favorite?: { active: boolean; toggle: () => void };
   variantNavigation?: {
     collectionLabel: string;
     options: ReadonlyArray<{
@@ -414,8 +423,15 @@ function ThemeLibraryCard({
                 </button>
               </div>
             </div>
-            {onEdit || onDuplicate || onDownload || onRemove ? (
+            {favorite || onEdit || onDuplicate || onDownload || onRemove ? (
               <div className="flex shrink-0 items-center gap-1">
+                {favorite ? (
+                  <ThemeFavoriteButton
+                    label={theme.label}
+                    favorite={favorite.active}
+                    onToggle={favorite.toggle}
+                  />
+                ) : null}
                 {onDuplicate ? (
                   <SharedTooltipTrigger
                     render={
@@ -609,6 +625,7 @@ export function ThemeLibrary({
   appearanceMode,
   setAppearanceMode,
   customThemes,
+  initialQuery = "",
   initialAppearance,
   refreshTheme,
   isImportOpen,
@@ -621,6 +638,7 @@ export function ThemeLibrary({
   appearanceMode: ThemeMode;
   setAppearanceMode: (mode: ThemeMode) => boolean;
   customThemes: ReadonlyArray<ThemeDefinition>;
+  initialQuery?: string;
   initialAppearance: ThemeAppearance;
   refreshTheme: () => void;
   isImportOpen: boolean;
@@ -634,7 +652,12 @@ export function ThemeLibrary({
   const openThemeEditor = useThemeEditorStore((store) => store.openThemeEditor);
   const environmentThemes = useEnvironmentThemeDefinitions();
   const [category, setCategory] = useState<ThemeGalleryCategory>("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [storedFavorites, setStoredFavorites] = useLocalStorage(
+    FAVORITE_THEME_PRESETS_KEY,
+    emptyFavoriteThemeIds,
+    FavoriteThemeIds,
+  );
   const galleryResultsId = useId();
   const themeSearchRef = useRef<HTMLInputElement>(null);
   const themeResultsRef = useRef<HTMLDivElement>(null);
@@ -842,10 +865,13 @@ export function ThemeLibrary({
   const terms = getThemeSearchTerms(query);
   const searching = terms.length > 0;
   const selectedOnly = category === "selected";
-  const showGroupHeadings = category === "all" || selectedOnly;
+  const favoritesOnly = category === "favorites";
+  const showGroupHeadings = category === "all" || selectedOnly || favoritesOnly;
+  const favoriteThemeIds = new Set(storedFavorites);
   const defaultCardId = STANDARD_THEME_CARDS[0]!.id;
   const selectedThemeIds = new Set([lightOwner ?? defaultCardId, darkOwner ?? defaultCardId]);
-  const inCurrentSelection = ({ id }: { id: string }) => !selectedOnly || selectedThemeIds.has(id);
+  const inCurrentSelection = ({ id }: { id: string }) =>
+    (!selectedOnly || selectedThemeIds.has(id)) && (!favoritesOnly || favoriteThemeIds.has(id));
   const standardMatches = STANDARD_THEME_CARDS.filter((card) =>
     matchesThemeSearch(terms, card, true),
   );
@@ -878,6 +904,8 @@ export function ThemeLibrary({
   const counts = {
     ...groupedCounts,
     all: Object.values(groupedCounts).reduce((total, count) => total + count, 0),
+    favorites: [...standardMatches, ...builtInMatches].filter(({ id }) => favoriteThemeIds.has(id))
+      .length,
     selected:
       [...standardMatches, ...builtInMatches, ...publishedMatches].filter(({ id }) =>
         selectedThemeIds.has(id),
@@ -896,6 +924,7 @@ export function ThemeLibrary({
     (showGroupHeadings || category === "palettes") &&
     standardThemes.length + paletteThemes.length > 0;
   const showLibrary =
+    !favoritesOnly &&
     (showGroupHeadings || category === "library") &&
     publishedThemes.length + savedThemeCollections.length > 0;
   const noResults = counts[category] === 0;
@@ -906,7 +935,19 @@ export function ThemeLibrary({
       : copy.noMatches
     : category === "library"
       ? copy.emptyLibrary
-      : copy.noSelectedThemes;
+      : favoritesOnly
+        ? copy.noFavoriteThemes
+        : copy.noSelectedThemes;
+
+  const favoriteActionFor = (themeId: string) => ({
+    active: favoriteThemeIds.has(themeId),
+    toggle: () => {
+      if (favoritesOnly && favoriteThemeIds.has(themeId)) {
+        themeSearchRef.current?.focus({ preventScroll: true });
+      }
+      setStoredFavorites((current) => toggleFavoriteThemePreset(current, themeId));
+    },
+  });
 
   const clearThemeSearch = () => {
     themeSearchRef.current?.focus();
@@ -978,6 +1019,7 @@ export function ThemeLibrary({
           <ThemeWallpaperCard
             activeModes={pickedModesFor(theme.id)}
             artwork={artwork}
+            favorite={favoriteActionFor(theme.id)}
             initialAppearance={initialAppearance}
             key={theme.id}
             theme={theme}
@@ -995,6 +1037,7 @@ export function ThemeLibrary({
       {standardThemes.map((standardTheme) => (
         <ThemeLibraryCard
           activeModes={pickedModesFor(null)}
+          favorite={favoriteActionFor(standardTheme.id)}
           isActive={pickedModesFor(null).length === 2}
           key={standardTheme.id}
           onDuplicate={() => duplicateTheme(null, standardTheme.label)}
@@ -1009,6 +1052,7 @@ export function ThemeLibrary({
         return (
           <ThemeLibraryCard
             activeModes={activeModes}
+            favorite={favoriteActionFor(maintainerTheme.id)}
             isActive={activeModes.length === card.previews.length}
             key={maintainerTheme.id}
             onDuplicate={() => duplicateTheme(maintainerTheme.id, maintainerTheme.label)}

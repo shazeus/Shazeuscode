@@ -1,4 +1,8 @@
-import { installMarketSkill, listMarketSkills } from "./methods/skillMarket.ts";
+import {
+  installMarketSkill,
+  listMarketSkills,
+  openMarketSkillFolder,
+} from "./methods/skillMarket.ts";
 import { startFileDrag } from "./methods/fileDrag.ts";
 import * as Effect from "effect/Effect";
 
@@ -101,6 +105,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   const ipc = yield* DesktopIpc.DesktopIpc;
   yield* ipc.handle(listMarketSkills);
   yield* ipc.handle(installMarketSkill);
+  yield* ipc.handle(openMarketSkillFolder);
   yield* installNotificationBadge();
   yield* PreviewIpc.installPreviewEventForwarding();
 

@@ -161,3 +161,4 @@ export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
 
 export const LIST_MARKET_SKILLS_CHANNEL = "desktop:skill-market:list";
 export const INSTALL_MARKET_SKILL_CHANNEL = "desktop:skill-market:install";
+export const OPEN_MARKET_SKILL_FOLDER_CHANNEL = "desktop:skill-market:open-folder";

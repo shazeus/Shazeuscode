@@ -61,6 +61,42 @@
   --scode-wallpaper-focus: 50% 65%;
 }
 
+:is(html[data-theme-id="scode-morning-light"], [data-scode-motion-preview="scode-morning-light"]) {
+  --scode-motion-still: url("/themes/motion/morning-light-still.webp");
+  --scode-motion-scene: url("/themes/motion/morning-light.svg");
+  --scode-wallpaper-focus: 76% 49%;
+}
+
+:is(html[data-theme-id="scode-fireside"], [data-scode-motion-preview="scode-fireside"]) {
+  --scode-motion-still: url("/themes/motion/fireside-still.webp");
+  --scode-motion-scene: url("/themes/motion/fireside.svg");
+  --scode-wallpaper-focus: 75% 70%;
+}
+
+:is(
+  html[data-theme-id="scode-northern-lights"],
+  [data-scode-motion-preview="scode-northern-lights"]
+) {
+  --scode-motion-still: url("/themes/motion/northern-lights-still.webp");
+  --scode-motion-scene: url("/themes/motion/northern-lights.svg");
+  --scode-wallpaper-focus: 61% 40%;
+}
+
+:is(
+  html[data-theme-id="scode-snowy-bookshop"],
+  [data-scode-motion-preview="scode-snowy-bookshop"]
+) {
+  --scode-motion-still: url("/themes/motion/snowy-bookshop-still.webp");
+  --scode-motion-scene: url("/themes/motion/snowy-bookshop.svg");
+  --scode-wallpaper-focus: 58% 57%;
+}
+
+:is(html[data-theme-id="scode-cat-cafe"], [data-scode-motion-preview="scode-cat-cafe"]) {
+  --scode-motion-still: url("/themes/motion/cat-cafe-still.webp");
+  --scode-motion-scene: url("/themes/motion/cat-cafe.svg");
+  --scode-wallpaper-focus: 62% 56%;
+}
+
 :is(html[data-theme-id="scode-lofi-rain"], [data-scode-motion-preview="scode-lofi-rain"]) {
   --scode-motion-still: url("/themes/motion/lofi-rain-still.webp");
   --scode-motion-scene: url("/themes/motion/lofi-rain.svg");
@@ -85,6 +121,11 @@
 }
 
 html[data-scode-motion-wallpaper="paused"] {
+  --scode-logo-play-state: paused;
+  --scode-scene-still-override: var(--scode-motion-still);
+}
+
+html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wallpaper]) {
   --scode-logo-play-state: paused;
   --scode-scene-still-override: var(--scode-motion-still);
 }
@@ -148,6 +189,11 @@ html:is(
     [data-theme-id="scode-digital-rain"],
     [data-theme-id="scode-pixel-cosmos"],
     [data-theme-id="scode-aquarium"],
+    [data-theme-id="scode-morning-light"],
+    [data-theme-id="scode-fireside"],
+    [data-theme-id="scode-northern-lights"],
+    [data-theme-id="scode-snowy-bookshop"],
+    [data-theme-id="scode-cat-cafe"],
     [data-theme-id="scode-lofi-rain"],
     [data-theme-id="scode-sakura"],
     [data-theme-id="scode-pixel-camp"],

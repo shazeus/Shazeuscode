@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ThemeFavoriteButton } from "./ThemeFavoriteButton";
 import { getThemeCardDefinition, previewColorsOf } from "./ThemePreviewCircles";
 import { ThemeWallpaperArtwork, ThemeWireframe } from "./ThemeWireframe";
 import { getThemeGalleryCopy, type ThemeArtwork } from "./themeGallery";
@@ -30,6 +31,7 @@ export function ThemeWallpaperCard({
   onUse,
   onUseMode,
   onDuplicate,
+  favorite,
 }: {
   artwork: ThemeArtwork;
   theme: ThemeDefinition;
@@ -38,6 +40,7 @@ export function ThemeWallpaperCard({
   onUse: () => boolean;
   onUseMode: (appearance: ThemeAppearance) => boolean;
   onDuplicate: () => void;
+  favorite: { active: boolean; toggle: () => void };
 }) {
   const gt = useGT();
   const copy = getThemeGalleryCopy(useLocale());
@@ -104,6 +107,14 @@ export function ThemeWallpaperCard({
             ) : null}
           </span>
         </DialogTrigger>
+        <div className="absolute start-2 top-2">
+          <ThemeFavoriteButton
+            label={theme.label}
+            favorite={favorite.active}
+            onToggle={favorite.toggle}
+            overlay
+          />
+        </div>
         <div className="absolute bottom-2 end-2">
           <SharedTooltipTrigger
             label={gt`Duplicate theme`}

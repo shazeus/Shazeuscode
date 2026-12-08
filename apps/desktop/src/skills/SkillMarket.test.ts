@@ -3,11 +3,21 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - Build native paths inside the fixture.
 import * as NodePath from "node:path";
+import * as NodePathService from "@effect/platform-node/NodePath";
+import { it as effectIt } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { TextReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { expect, it, vi } from "vite-plus/test";
+import * as DesktopConfig from "../app/DesktopConfig.ts";
+import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import { listMarketSkills, openMarketSkillFolder } from "../ipc/methods/skillMarket.ts";
 import { installSkill, listSkills } from "./SkillMarket.ts";
 import { skillMarketMarker } from "./SkillMarketInstallations.ts";
+
+const openPath = vi.hoisted(() => vi.fn<(path: string) => Promise<string>>());
+vi.mock("electron", () => ({ shell: { openPath } }));
 
 const liveCatalogSkill = {
   slug: "anthropics--academy-guide-cc621",
@@ -177,3 +187,129 @@ it("uses a user-linked provider directory and rejects local markers from archive
     code: "ENOENT",
   });
 });
+
+function marketIpcProvider(homeDirectory: string) {
+  const desktop = DesktopEnvironment.layer({
+    dirname: homeDirectory,
+    homeDirectory,
+    platform: HostProcess.Platform.defaultValue(),
+    processArch: "arm64",
+    appVersion: "0.0.0",
+    appPath: homeDirectory,
+    isPackaged: false,
+    resourcesPath: homeDirectory,
+    runningUnderArm64Translation: false,
+  }).pipe(Layer.provide(Layer.mergeAll(NodePathService.layer, DesktopConfig.layerTest({}))));
+  return Effect.provide(desktop);
+}
+
+const openFolderFixtureHome = () =>
+  Effect.acquireRelease(
+    Effect.promise(() =>
+      NodeFSP.mkdtempDisposable(NodePath.join(NodeOS.tmpdir(), "shazeus-market-")),
+    ),
+    (home) => Effect.promise(() => home.remove()),
+  );
+
+effectIt.effect(
+  "opens only a uniquely verified folder from the latest catalog under its selected provider",
+  () =>
+    Effect.gen(function* () {
+      const home = yield* openFolderFixtureHome();
+      const provideDesktop = marketIpcProvider(home.path);
+      using _fetch = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(Response.json({ items: [liveCatalogSkill] }));
+      openPath.mockReset();
+      openPath.mockResolvedValue("");
+
+      const slug = liveCatalogSkill.slug;
+      const claudeFolder = ".claude/skills/academy-guide";
+      const codexFolder = `.agents/skills/${slug}`;
+      yield* Effect.promise(async () => {
+        await createFile(home.path, `${claudeFolder}/SKILL.md`, manifest("academy-guide"));
+        await createFile(home.path, `${codexFolder}/SKILL.md`, manifest("academy-guide"));
+      });
+      yield* listMarketSkills.handler("en").pipe(provideDesktop);
+
+      const payload = { slug, target: "claude", path: home.path };
+      expect(yield* openMarketSkillFolder.handler(payload).pipe(provideDesktop)).toBe("opened");
+      expect(
+        yield* openMarketSkillFolder.handler({ ...payload, target: "codex" }).pipe(provideDesktop),
+      ).toBe("opened");
+      const expectedPaths = yield* Effect.promise(() =>
+        Promise.all(
+          [claudeFolder, codexFolder].map((folder) =>
+            NodeFSP.realpath(NodePath.join(home.path, folder)),
+          ),
+        ),
+      );
+      expect(openPath.mock.calls).toEqual(expectedPaths.map((path) => [path]));
+
+      yield* Effect.promise(() =>
+        createFile(home.path, `.claude/skills/${slug}/SKILL.md`, manifest("academy-guide")),
+      );
+      expect(yield* openMarketSkillFolder.handler(payload).pipe(provideDesktop)).toBe("ambiguous");
+      yield* Effect.promise(async () => {
+        await NodeFSP.rm(NodePath.join(home.path, `${claudeFolder}/SKILL.md`));
+        await NodeFSP.rm(NodePath.join(home.path, `.claude/skills/${slug}/SKILL.md`));
+        await createFile(home.path, ".claude/skills/uncataloged/SKILL.md", manifest("uncataloged"));
+      });
+      expect(yield* openMarketSkillFolder.handler(payload).pipe(provideDesktop)).toBe("notFound");
+      expect(
+        yield* openMarketSkillFolder
+          .handler({ ...payload, slug: "uncataloged" })
+          .pipe(provideDesktop),
+      ).toBe("notFound");
+      expect(
+        yield* openMarketSkillFolder
+          .handler({ ...payload, slug: "../academy-guide" })
+          .pipe(provideDesktop),
+      ).toBe("notFound");
+      expect(openPath).toHaveBeenCalledTimes(2);
+    }),
+);
+
+effectIt.effect("does not open linked installations and surfaces folder-manager failures", () =>
+  Effect.gen(function* () {
+    const home = yield* openFolderFixtureHome();
+    const provideDesktop = marketIpcProvider(home.path);
+    using _fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ items: [liveCatalogSkill] }));
+    openPath.mockReset();
+
+    const payload = { slug: liveCatalogSkill.slug, target: "codex" };
+    yield* Effect.promise(async () => {
+      await createFile(home.path, "elsewhere/academy-guide/SKILL.md", manifest("academy-guide"));
+      await NodeFSP.mkdir(NodePath.join(home.path, ".agents/skills"), { recursive: true });
+      await NodeFSP.symlink(
+        NodePath.join(home.path, "elsewhere/academy-guide"),
+        NodePath.join(home.path, ".agents/skills/academy-guide"),
+        "junction",
+      );
+    });
+
+    yield* listMarketSkills.handler("en").pipe(provideDesktop);
+    expect(yield* openMarketSkillFolder.handler(payload).pipe(provideDesktop)).toBe("notFound");
+    expect(openPath).not.toHaveBeenCalled();
+
+    yield* Effect.promise(async () => {
+      await NodeFSP.rm(NodePath.join(home.path, ".agents/skills/academy-guide"), {
+        recursive: true,
+      });
+      await createFile(
+        home.path,
+        ".agents/skills/academy-guide/SKILL.md",
+        manifest("academy-guide"),
+      );
+      await createFile(home.path, ".claude/skills", "not a directory");
+    });
+    openPath.mockResolvedValueOnce("Permission denied");
+    expect(yield* openMarketSkillFolder.handler(payload).pipe(provideDesktop)).toBe("failed");
+    expect(
+      yield* openMarketSkillFolder.handler({ ...payload, target: "claude" }).pipe(provideDesktop),
+    ).toBe("unavailable");
+    expect(openPath).toHaveBeenCalledTimes(1);
+  }),
+);

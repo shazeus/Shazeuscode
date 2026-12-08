@@ -7,6 +7,7 @@ import type { ThemeDefinition } from "../../themePalette";
 
 export const themeGalleryCategories = [
   "all",
+  "favorites",
   "selected",
   "motion",
   "pixel",
@@ -69,6 +70,11 @@ const builtInSearchNames: Readonly<Record<string, string | undefined>> = {
   "scode-digital-rain": "Digital Rain ASCII",
   "scode-pixel-cosmos": "Pixel Cosmos",
   "scode-aquarium": "Aquarium fish underwater balık su altı",
+  "scode-morning-light": "Morning Light sun tea window sabah güneş pencere sakin",
+  "scode-fireside": "Fireside fireplace hearth snow cat şömine ocak kar kedi sakin",
+  "scode-northern-lights": "Northern Lights aurora mountains kuzey ışıkları kutup ışıkları",
+  "scode-snowy-bookshop": "Snowy Bookshop library winter karlı kitapçı kütüphane kış",
+  "scode-cat-cafe": "Cat Café Mocha cats night kedi kafesi kediler gece",
   "scode-lofi-rain": "Lo-Fi Lofi Rain yağmur pencere sakin",
   "scode-sakura": "Sakura Cherry Blossom kiraz çiçeği bahar",
   "scode-pixel-camp": "Pixel Camp Campfire kamp ateşi gece",
@@ -95,6 +101,15 @@ function normalizeThemeSearch(value: string): string {
 
 export function getThemeSearchTerms(query: string): ReadonlyArray<string> {
   return normalizeThemeSearch(query).trim().split(/\s+/).filter(Boolean);
+}
+
+export const FAVORITE_THEME_PRESETS_KEY = "t3code:favorite-theme-presets";
+
+export function toggleFavoriteThemePreset(
+  ids: ReadonlyArray<string>,
+  id: string,
+): ReadonlyArray<string> {
+  return ids.includes(id) ? ids.filter((existing) => existing !== id) : [...ids, id];
 }
 
 export function matchesThemeSearch(
@@ -152,6 +167,7 @@ export function getSavedThemeGalleryEntries(
 const galleryCopy = {
   en: {
     all: "All themes",
+    favorites: "Favorites",
     selected: "Selected",
     photos: "Photo themes",
     motion: "Animated scenes",
@@ -165,6 +181,10 @@ const galleryCopy = {
     noMatches: "No themes match your search.",
     noCategoryMatches: "No matching themes in this category.",
     noSelectedThemes: "No selected themes are available.",
+    noFavoriteThemes: "Star a theme preset to find it here.",
+    favoriteTheme: (label: string) => `Favorite ${label}`,
+    addFavorite: "Add to favorites",
+    removeFavorite: "Remove from favorites",
     searchAll: "Search all themes",
     browseAll: "Browse all themes",
     searchNavigation: "Press the down arrow to move to the first theme.",
@@ -188,6 +208,7 @@ const galleryCopy = {
   },
   tr: {
     all: "Tüm temalar",
+    favorites: "Favoriler",
     selected: "Seçili temalar",
     photos: "Fotoğraflı temalar",
     motion: "Hareketli sahneler",
@@ -201,6 +222,10 @@ const galleryCopy = {
     noMatches: "Aramanıza uyan tema bulunamadı.",
     noCategoryMatches: "Bu kategoride aramanıza uyan tema yok.",
     noSelectedThemes: "Seçili tema bulunamadı.",
+    noFavoriteThemes: "Hazır bir temayı yıldızlayarak buraya ekleyin.",
+    favoriteTheme: (label: string) => `${label} temasını favori olarak işaretle`,
+    addFavorite: "Favorilere ekle",
+    removeFavorite: "Favorilerden çıkar",
     searchAll: "Tüm temalarda ara",
     browseAll: "Tüm temalara göz at",
     searchNavigation: "İlk temaya geçmek için aşağı ok tuşuna basın.",

@@ -7,6 +7,7 @@ import {
   CheckIcon,
   DownloadIcon,
   FolderIcon,
+  FolderOpenIcon,
   FoldersIcon,
   Layers3Icon,
   RefreshCwIcon,
@@ -18,6 +19,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type {
   DesktopSkillMarket,
   DesktopSkillMarketEntry,
+  DesktopSkillMarketOpenFolderResult,
   DesktopSkillMarketResult,
   DesktopSkillTarget,
 } from "@t3tools/contracts";
@@ -578,6 +580,7 @@ function SkillMarketDialog({
             onBack={() => setSelected(null)}
             onTargetChange={selectTarget}
             onInstall={() => void install(selected)}
+            openInstalledFolder={market.openInstalledFolder}
           />
         )}
       </DialogPopup>
@@ -733,6 +736,7 @@ function SkillDetail({
   onBack,
   onTargetChange,
   onInstall,
+  openInstalledFolder,
 }: {
   item: DesktopSkillMarketEntry;
   target: DesktopSkillTarget;
@@ -746,6 +750,7 @@ function SkillDetail({
   onBack: () => void;
   onTargetChange: (target: DesktopSkillTarget) => void;
   onInstall: () => void;
+  openInstalledFolder: DesktopSkillMarket["openInstalledFolder"];
 }) {
   const destination = providers[target].directory;
   const completed = result?.status === "installed" || result?.status === "exists";
@@ -822,24 +827,33 @@ function SkillDetail({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {completed ? (
-              <div
-                ref={resultStatus}
-                tabIndex={-1}
-                role="status"
-                className="space-y-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <Badge variant={result.status === "installed" ? "success" : "secondary"}>
-                  {result.status === "installed" ? (
-                    <CheckIcon aria-hidden="true" />
-                  ) : (
-                    <FolderIcon aria-hidden="true" />
+              <>
+                <div
+                  ref={resultStatus}
+                  tabIndex={-1}
+                  role="status"
+                  className="space-y-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <Badge variant={result.status === "installed" ? "success" : "secondary"}>
+                    {result.status === "installed" ? (
+                      <CheckIcon aria-hidden="true" />
+                    ) : (
+                      <FolderIcon aria-hidden="true" />
+                    )}
+                    {result.status === "installed" ? copy.installComplete : copy.exists}
+                  </Badge>
+                  {result.status === "exists" && (
+                    <p className="text-xs text-muted-foreground">{copy.existsExplanation}</p>
                   )}
-                  {result.status === "installed" ? copy.installComplete : copy.exists}
-                </Badge>
-                {result.status === "exists" && (
-                  <p className="text-xs text-muted-foreground">{copy.existsExplanation}</p>
+                </div>
+                {result.status === "installed" && openInstalledFolder && (
+                  <InstalledFolderAction
+                    key={`${target}:${item.slug}`}
+                    copy={copy}
+                    onOpen={() => openInstalledFolder(item.slug, target)}
+                  />
                 )}
-              </div>
+              </>
             ) : (
               <>
                 <Button
@@ -870,6 +884,45 @@ function SkillDetail({
         </div>
       </div>
     </div>
+  );
+}
+
+function InstalledFolderAction({
+  copy,
+  onOpen,
+}: {
+  copy: SkillMarketCopy;
+  onOpen: () => Promise<DesktopSkillMarketOpenFolderResult>;
+}) {
+  const [status, setStatus] = useState<DesktopSkillMarketOpenFolderResult | "opening" | null>(null);
+  const pending = status === "opening";
+  const error =
+    status && status !== "opened" && status !== "opening" ? copy.openFolderErrors[status] : null;
+
+  async function open() {
+    if (pending) return;
+    setStatus("opening");
+    setStatus(await onOpen().catch(() => "failed" as const));
+  }
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-disabled={pending}
+        aria-busy={pending}
+        onClick={open}
+      >
+        {pending ? <Spinner aria-hidden="true" /> : <FolderOpenIcon aria-hidden="true" />}
+        {copy.openInstalledFolder}
+      </Button>
+      {error && (
+        <p role="alert" className="basis-full text-xs text-destructive-foreground">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 

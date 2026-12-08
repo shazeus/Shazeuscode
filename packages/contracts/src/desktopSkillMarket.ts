@@ -29,7 +29,20 @@ export const DesktopSkillMarketResult = Schema.Union([
 ]);
 export type DesktopSkillMarketResult = typeof DesktopSkillMarketResult.Type;
 
+export const DesktopSkillMarketOpenFolderResult = Schema.Literals([
+  "opened",
+  "notFound",
+  "ambiguous",
+  "unavailable",
+  "failed",
+]);
+export type DesktopSkillMarketOpenFolderResult = typeof DesktopSkillMarketOpenFolderResult.Type;
+
 export interface DesktopSkillMarket {
   list: (locale: "en" | "tr") => Promise<readonly DesktopSkillMarketEntry[]>;
   install: (slug: string, target: DesktopSkillTarget) => Promise<DesktopSkillMarketResult>;
+  openInstalledFolder?: (
+    slug: string,
+    target: DesktopSkillTarget,
+  ) => Promise<DesktopSkillMarketOpenFolderResult>;
 }

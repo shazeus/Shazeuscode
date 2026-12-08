@@ -111,6 +111,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     list: (locale) => ipcRenderer.invoke(IpcChannels.LIST_MARKET_SKILLS_CHANNEL, locale),
     install: (slug, target) =>
       ipcRenderer.invoke(IpcChannels.INSTALL_MARKET_SKILL_CHANNEL, { slug, target }),
+    openInstalledFolder: (slug, target) =>
+      ipcRenderer.invoke(IpcChannels.OPEN_MARKET_SKILL_FOLDER_CHANNEL, { slug, target }),
   },
   getDatabaseMigrationProgress: () =>
     ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),

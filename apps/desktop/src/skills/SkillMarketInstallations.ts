@@ -93,7 +93,7 @@ interface CatalogFolder {
   readonly skills: Map<string, string>;
 }
 
-function candidateFolders(entries: readonly DesktopSkillMarketEntry[]) {
+function candidateFolders(entries: readonly Pick<DesktopSkillMarketEntry, "slug" | "name">[]) {
   const candidates = new Map<string, CatalogFolder>();
   for (const { name, slug } of entries) {
     if (!isSkillSlug(slug)) continue;
@@ -150,14 +150,8 @@ async function installedForProvider(
   target: DesktopSkillTarget,
   candidates: readonly CatalogFolder[],
 ) {
-  let directory;
-  try {
-    // The fixed provider path can be a user-managed dotfiles link. Candidate folders and files must stay inside its resolved directory.
-    directory = await NodeFSP.realpath(skillsDirectory(home, target));
-    if (!(await NodeFSP.lstat(directory)).isDirectory()) return () => undefined;
-  } catch (error) {
-    return isMissing(error) ? () => null : () => undefined;
-  }
+  const directory = await resolveSkillsDirectory(home, target);
+  if (directory == null) return () => directory;
 
   const installed = new Map<string, string>();
   const unreadable = new Set<string>();
@@ -177,6 +171,46 @@ async function installedForProvider(
     }
   }
   return (slug: string) => installed.get(slug) ?? (unreadable.has(slug) ? undefined : null);
+}
+
+async function resolveSkillsDirectory(home: string, target: DesktopSkillTarget) {
+  try {
+    // The provider's fixed path may itself be a user-managed dotfiles link.
+    const directory = await NodeFSP.realpath(skillsDirectory(home, target));
+    return (await NodeFSP.lstat(directory)).isDirectory() ? directory : undefined;
+  } catch (error) {
+    return isMissing(error) ? null : undefined;
+  }
+}
+
+export async function resolveInstalledSkillFolder(
+  home: string,
+  target: DesktopSkillTarget,
+  catalog: readonly Pick<DesktopSkillMarketEntry, "slug" | "name">[],
+  slug: string,
+) {
+  if (!isSkillSlug(slug)) return { status: "notFound" } as const;
+  const candidates = candidateFolders(catalog).filter((candidate) => candidate.skills.has(slug));
+  if (candidates.length === 0) return { status: "notFound" } as const;
+
+  const directory = await resolveSkillsDirectory(home, target);
+  if (directory === undefined) return { status: "unavailable" } as const;
+  if (directory === null) return { status: "notFound" } as const;
+
+  const matches = await Promise.all(
+    candidates.map(async (candidate) => ({
+      name: candidate.name,
+      owner: await matchingSkill(directory, candidate),
+    })),
+  );
+  if (matches.some(({ owner }) => owner === undefined)) return { status: "unavailable" } as const;
+
+  const exactMatches = matches.filter(({ owner }) => owner === slug);
+  if (exactMatches.length > 1) return { status: "ambiguous" } as const;
+  const exact = exactMatches[0];
+  return exact
+    ? ({ status: "verified", path: NodePath.join(directory, exact.name) } as const)
+    : ({ status: "notFound" } as const);
 }
 
 export async function withLocalSkillInstalls(

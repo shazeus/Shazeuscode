@@ -13,7 +13,7 @@ Open **Skill Market** in the desktop sidebar to search [Shazeus's published skil
 | Codex       | `~/.agents/skills` |
 | Claude Code | `~/.claude/skills` |
 
-An installation copies the package files and preserves existing skills at the same path.
+An installation copies the package files and preserves existing skills at the same path. Open a verified skill’s installation folder from its Skill Market details.
 
 ## Language and providers
 
@@ -34,9 +34,11 @@ The theme photographs are used under the [Pexels license](https://www.pexels.com
 
 ## Motion wallpapers
 
-In **Settings → Appearance**, open a theme card to preview the full scene. **Animated scenes** includes the aquarium, rainy window, night sakura, campfire, and lantern alley. **Animated logos** adds a small moving ASCII, dot matrix, dither, or halftone Shazeus mark to an illustrated landscape. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device.
+In **Settings → Appearance**, open a theme card to preview the full scene. **Animated scenes** includes the aquarium, rainy window, night sakura, campfire, and lantern alley. **Animated logos** adds a small moving ASCII, dot matrix, dither, or halftone Shazeus mark to an illustrated landscape. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device. Star built-in themes to find them in **Favorites** on this device. Search the command palette for a built-in theme by name to find its card in the gallery.
 
 The animated scenes use ClaudeFolio’s SVG artwork. The aquarium is a rendered loop adapted from its Aquarium Live reef shader, including swimming fish, bubbles, sea grass, and shifting light. Shazeuscode provides still previews and places the art behind the workspace. [ClaudeFolio source](https://github.com/claudefoliothemes/claude-code-themes/tree/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1) · [Aquarium Live shader](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/aquarium-live/hooks/shader.ts) · [MIT license](apps/web/public/themes/motion/CLAUDEFOLIO-LICENSE.txt)
+
+Scode Sabah Işığı, Şömine, Kuzey Işıkları, Karlı Kitapçı, and Kedi Kafesi use the following ClaudeFolio scenes. Each still comes from the same scene artwork. [Morning Light](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/morning-light/hooks/scene.js) · [Fireside](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/fireside/hooks/scene.js) · [Northern Lights](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/northern-lights/hooks/scene.js) · [Snowy Bookshop](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/snowy-bookshop/hooks/scene.js) · [Cat Café Mocha](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/cat-cafe-mocha/hooks/scene.js)
 
 **Pixel art** includes Orman Yolu, Gece Kıyısı, and Dağlarda Gün Batımı, composed from Luis Zuno’s CC0 artwork. The ASCII Sinyal wallpaper also uses Seth Byrd’s CC0 night sky and rooftops. [Forest Background](https://lpc.opengameart.org/content/forest-background) · [Warped Ocean View](https://opengameart.org/content/warped-ocean-view) · [Mountain at Dusk](https://lpc.opengameart.org/content/mountain-at-dusk-background) · [Starry Night](https://lpc.opengameart.org/content/starry-night-background)
 

@@ -74,6 +74,21 @@ function makeProject(title: string): Project {
 }
 
 describe("CommandPalette open intents", () => {
+  it("opens the theme library scoped to a wallpaper found by its English alias", async () => {
+    setup();
+    await using screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ query: "aquarium fish" });
+    await page.getByRole("option", { name: /Scode Akvaryum/ }).click();
+
+    await vi.waitFor(() =>
+      expect(screen.router?.state.location).toMatchObject({
+        pathname: "/settings/appearance",
+        search: { themeQuery: "scode-aquarium" },
+      }),
+    );
+  });
+
   it("opens a searched project's latest listed thread, not a newer subagent, delegated task, or parked thread", async () => {
     const environmentId = EnvironmentId.make("local");
     const projectId = ProjectId.make("acme");

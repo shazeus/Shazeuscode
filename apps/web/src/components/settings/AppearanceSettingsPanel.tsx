@@ -56,7 +56,11 @@ const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
   bars: msg({ context: "show effort as bars" })`Bars`,
 };
 
-export function AppearanceSettingsPanel() {
+export function AppearanceSettingsPanel({
+  initialThemeQuery = "",
+}: {
+  initialThemeQuery?: string;
+}) {
   const searchableSetting = useSearchableSetting();
   const {
     appearanceMode,
@@ -107,6 +111,8 @@ export function AppearanceSettingsPanel() {
       <SettingsSection id="appearance" title={gt`Colors & themes`} variant="plain" hideTitle>
         <div id={searchableSetting("theme").id}>
           <ThemeLibrary
+            key={initialThemeQuery}
+            initialQuery={initialThemeQuery}
             appearanceMode={appearanceMode}
             customThemes={customThemes}
             initialAppearance={resolvedTheme}
