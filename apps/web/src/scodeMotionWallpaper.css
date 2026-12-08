@@ -2,32 +2,32 @@
   --scode-wallpaper-illustration: url("/themes/pixel/starry-rooftops.webp");
   --scode-wallpaper-focus: 60% 76%;
   --scode-wallpaper-logo: url("/themes/motion/ascii-signal.svg");
-  --scode-logo-motion: 21s;
-  --scode-logo-drift: -17px;
+  --scode-logo-motion: 13s;
+  --scode-logo-motion-peak: translateX(6px);
 }
 
 :is(html[data-theme-id="scode-dot-matrix"], [data-scode-motion-preview="scode-dot-matrix"]) {
   --scode-wallpaper-illustration: url("/themes/pixel/moonlit-coast.webp");
   --scode-wallpaper-focus: 64% 63%;
   --scode-wallpaper-logo: url("/themes/motion/dot-matrix.svg");
-  --scode-logo-motion: 26s;
-  --scode-logo-drift: 12px;
+  --scode-logo-motion: 16s;
+  --scode-logo-motion-peak: scale(1.055);
 }
 
 :is(html[data-theme-id="scode-dither"], [data-scode-motion-preview="scode-dither"]) {
   --scode-wallpaper-illustration: url("/themes/pixel/pixel-dusk.webp");
   --scode-wallpaper-focus: 48% 42%;
   --scode-wallpaper-logo: url("/themes/motion/dither.svg");
-  --scode-logo-motion: 24s;
-  --scode-logo-drift: -19px;
+  --scode-logo-motion: 17s;
+  --scode-logo-motion-peak: translate(-4px, -5px);
 }
 
 :is(html[data-theme-id="scode-halftone"], [data-scode-motion-preview="scode-halftone"]) {
   --scode-wallpaper-illustration: url("/themes/pixel/auburn-forest.webp");
   --scode-wallpaper-focus: 70% 42%;
   --scode-wallpaper-logo: url("/themes/motion/halftone.svg");
-  --scode-logo-motion: 28s;
-  --scode-logo-drift: 14px;
+  --scode-logo-motion: 20s;
+  --scode-logo-motion-peak: rotate(-2.5deg);
 }
 
 :is(html[data-theme-id="scode-auburn-forest"], [data-scode-pixel-preview="scode-auburn-forest"]) {
@@ -171,6 +171,7 @@ html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wal
     position: absolute;
     inset: 0;
     background:
+      var(--scode-preview-logo-backing, none),
       linear-gradient(var(--scode-preview-tint), var(--scode-preview-tint)),
       var(--scode-preview-art) var(--scode-wallpaper-focus) / cover no-repeat;
   }
@@ -184,15 +185,31 @@ html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wal
   }
 }
 
+[data-scode-motion-preview-kind="logo"] {
+  --scode-preview-logo-ink: color-mix(in oklab, var(--scode-motion-preview-ink) 45%, #edf1f4);
+  --scode-preview-logo-backing: radial-gradient(
+    ellipse 25% 44% at 77% 40%,
+    color-mix(in srgb, var(--scode-motion-preview-canvas) 42%, transparent),
+    transparent
+  );
+
+  &[data-scode-motion-preview-mode="light"] {
+    --scode-preview-tint: color-mix(in srgb, var(--scode-motion-preview-canvas) 49%, transparent);
+    --scode-preview-logo-ink: color-mix(in oklab, var(--scode-motion-preview-ink) 45%, #20242a);
+    --scode-preview-logo-backing: none;
+  }
+}
+
 [data-scode-motion-preview-kind="logo"]::after {
   content: "";
   position: absolute;
-  inset-inline-end: 11%;
-  inset-block-start: 23%;
-  inline-size: 16%;
-  block-size: 27%;
-  background: var(--scode-wallpaper-logo, none) center / contain no-repeat;
-  opacity: 0.83;
+  inset-inline-end: 9%;
+  inset-block-start: 18%;
+  inline-size: 27%;
+  block-size: 43%;
+  background-color: var(--scode-preview-logo-ink);
+  mask: var(--scode-wallpaper-logo, none) center / contain no-repeat;
+  opacity: 0.92;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -234,6 +251,7 @@ html:is(
     [data-theme-id="scode-pixel-dusk"]
   )
   [data-scode-workspace]:has([data-scode-wallpaper]) {
+  @apply scode-wallpaper-chrome;
   position: relative;
   isolation: isolate;
   --scode-workspace-art: var(--scode-wallpaper-illustration, var(--scode-motion-still, none));
@@ -241,13 +259,13 @@ html:is(
   --scode-wallpaper-edge: 28%;
   --scode-wallpaper-center: 74%;
   --scode-wallpaper-bottom: 68%;
-  --scode-wallpaper-logo-opacity: 0.58;
+  --scode-wallpaper-logo-opacity: 0.72;
 
   @variant light {
     --scode-wallpaper-edge: 65%;
     --scode-wallpaper-center: 90%;
     --scode-wallpaper-bottom: 87%;
-    --scode-wallpaper-logo-opacity: 0.74;
+    --scode-wallpaper-logo-opacity: 0.76;
   }
 
   &:has([data-scode-wallpaper="draft"]) {
@@ -305,12 +323,9 @@ html:is(
     inset-block-start: 21%;
     inline-size: clamp(82px, 10.5vw, 184px);
     aspect-ratio: 1;
-    background: var(--scode-wallpaper-logo, none) center / contain no-repeat;
+    background-color: color-mix(in oklab, var(--foreground) 77%, var(--primary));
+    mask: var(--scode-wallpaper-logo, none) center / contain no-repeat;
     opacity: var(--scode-wallpaper-logo-opacity);
-
-    @variant light {
-      filter: brightness(0.5) saturate(1.2);
-    }
 
     @media (prefers-reduced-motion: no-preference) {
       animation: scode-wallpaper-logo var(--scode-logo-motion) ease-in-out infinite;
@@ -353,16 +368,6 @@ html:is(
       @apply rounded-md bg-card px-2;
     }
   }
-
-  @media not (prefers-reduced-transparency: reduce) {
-    & [data-app-sidebar] [data-slot="sidebar-inner"] {
-      background-color: color-mix(in srgb, var(--sidebar) 89%, transparent);
-    }
-
-    & :is([data-scode-home-header], [data-chat-header]) {
-      background-color: color-mix(in srgb, var(--background) 88%, transparent);
-    }
-  }
 }
 
 html:is(
@@ -381,6 +386,6 @@ html:is(
   }
 
   50% {
-    transform: translate(8px, var(--scode-logo-drift)) scale(1.04);
+    transform: var(--scode-logo-motion-peak);
   }
 }

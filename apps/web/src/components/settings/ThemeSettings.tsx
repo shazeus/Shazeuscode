@@ -68,7 +68,7 @@ import {
   type ThemeArtwork,
   type ThemeGalleryCategory,
 } from "./themeGallery";
-import { ThemeWallpaperCard } from "./ThemeWallpaperCard";
+import { ThemeWallpaperCard, type ThemeWallpaperEntry } from "./ThemeWallpaperCard";
 import {
   STANDARD_THEME_CARDS,
   getThemeCardDefinition,
@@ -876,7 +876,7 @@ export function ThemeLibrary({
     matchesThemeSearch(terms, card, true),
   );
   const builtInMatches = BUILT_IN_THEMES.filter((theme) => matchesThemeSearch(terms, theme, true));
-  const wallpaperMatches: Record<ThemeArtwork["kind"], ThemeDefinition[]> = {
+  const wallpaperMatches: Record<ThemeArtwork["kind"], ThemeWallpaperEntry[]> = {
     motion: [],
     pixel: [],
     photo: [],
@@ -885,7 +885,7 @@ export function ThemeLibrary({
   const paletteMatches: ThemeDefinition[] = [];
   for (const theme of builtInMatches) {
     const artwork = getThemeArtwork(theme.id);
-    if (artwork) wallpaperMatches[artwork.kind].push(theme);
+    if (artwork) wallpaperMatches[artwork.kind].push({ artwork, theme });
     else paletteMatches.push(theme);
   }
   const savedThemeIds = new Set(customThemes.map((theme) => theme.id));
@@ -913,8 +913,11 @@ export function ThemeLibrary({
   };
   const artworkGroups = (Object.keys(artworkCategories) as ReadonlyArray<ThemeArtwork["kind"]>)
     .filter((kind) => showGroupHeadings || category === artworkCategories[kind])
-    .map((kind) => ({ kind, themes: wallpaperMatches[kind].filter(inCurrentSelection) }))
-    .filter(({ themes }) => themes.length > 0);
+    .map((kind) => ({
+      kind,
+      entries: wallpaperMatches[kind].filter(({ theme }) => inCurrentSelection(theme)),
+    }))
+    .filter(({ entries }) => entries.length > 0);
   const hasSceneGroup = artworkGroups.some(({ kind }) => kind === "motion");
   const standardThemes = standardMatches.filter(inCurrentSelection);
   const paletteThemes = paletteMatches.filter(inCurrentSelection);
@@ -1003,7 +1006,7 @@ export function ThemeLibrary({
 
   const renderWallpaperThemes = (
     kind: ThemeArtwork["kind"],
-    themes: ReadonlyArray<ThemeDefinition>,
+    entries: ReadonlyArray<ThemeWallpaperEntry>,
   ) => (
     <ThemeGalleryGroup
       artwork={kind}
@@ -1012,23 +1015,19 @@ export function ThemeLibrary({
       showTitle={showGroupHeadings}
       title={copy[artworkCategories[kind]]}
     >
-      {themes.map((theme) => {
-        const artwork = getThemeArtwork(theme.id);
-        if (!artwork) return null;
-        return (
-          <ThemeWallpaperCard
-            activeModes={pickedModesFor(theme.id)}
-            artwork={artwork}
-            favorite={favoriteActionFor(theme.id)}
-            initialAppearance={initialAppearance}
-            key={theme.id}
-            theme={theme}
-            onDuplicate={() => duplicateTheme(theme.id, theme.label)}
-            onUse={() => persistTheme(theme.id)}
-            onUseMode={(appearance) => assignHalf(appearance, theme.id)}
-          />
-        );
-      })}
+      {entries.map((entry) => (
+        <ThemeWallpaperCard
+          activeModes={pickedModesFor(entry.theme.id)}
+          entry={entry}
+          favorite={favoriteActionFor(entry.theme.id)}
+          gallery={entries}
+          initialAppearance={initialAppearance}
+          key={entry.theme.id}
+          onDuplicate={() => duplicateTheme(entry.theme.id, entry.theme.label)}
+          onUse={persistTheme}
+          onUseMode={assignHalf}
+        />
+      ))}
     </ThemeGalleryGroup>
   );
 
@@ -1209,7 +1208,7 @@ export function ThemeLibrary({
         ref={themeResultsRef}
         onKeyDown={handleResultKeyDown}
       >
-        {artworkGroups.map(({ kind, themes }) => renderWallpaperThemes(kind, themes))}
+        {artworkGroups.map(({ kind, entries }) => renderWallpaperThemes(kind, entries))}
         {showPalettes ? renderPalettes() : null}
         {showLibrary ? renderLibrary() : null}
         {noResults ? (

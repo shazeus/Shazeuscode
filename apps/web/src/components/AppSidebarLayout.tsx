@@ -486,7 +486,7 @@ export function AppSidebarLayout({
                 <feDisplacementMap
                   in="SourceGraphic"
                   in2="refraction"
-                  scale="6"
+                  scale="3"
                   xChannelSelector="R"
                   yChannelSelector="G"
                 />

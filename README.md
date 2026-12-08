@@ -6,7 +6,7 @@ Shazeuscode is an independent project based on the MIT-licensed [T3 Code](https:
 
 ## Skill Market
 
-Open **Skill Market** in the desktop sidebar to search [Shazeus's published skills](https://www.shazeus.com/en/skills). Choose Codex or Claude Code to see the skills detected in that provider’s local directory and install a skill’s pinned package. Review its details on Shazeus before installing.
+Open **Skill Market** in the desktop sidebar to search [Shazeus's published skills](https://www.shazeus.com/en/skills) and filter by category or publisher. Choose Codex or Claude Code to see the skills detected in that provider’s local directory and install a skill’s pinned package. Review its details on Shazeus before installing.
 
 | Agent       | Skills directory   |
 | ----------- | ------------------ |
@@ -34,7 +34,9 @@ The theme photographs are used under the [Pexels license](https://www.pexels.com
 
 ## Motion wallpapers
 
-In **Settings → Appearance**, open a theme card to see the wallpaper. Switch to **Chat** to preview a conversation over the scene in light or dark mode. **Animated scenes** includes the aquarium, rainy window, night sakura, campfire, and lantern alley. **Animated logos** adds a small moving ASCII, dot matrix, dither, or halftone Shazeus mark to an illustrated landscape. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device. Star built-in themes to find them in **Favorites** on this device. Search the command palette for a built-in theme by name to find its card in the gallery.
+In **Settings → Appearance**, open a theme card to see the wallpaper. Use the arrow buttons or Left and Right keys to browse wallpapers in that group. Switch to **Chat** to preview a conversation over the scene in light or dark mode. **Animated scenes** includes the aquarium, rainy window, night sakura, campfire, and lantern alley. **Animated logos** adds a small moving ASCII, dot matrix, dither, or halftone Shazeus mark to an illustrated landscape. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device. Star built-in themes to find them in **Favorites** on this device. Search the command palette for a built-in theme by name to find its card in the gallery.
+
+The four animated logos share the original Shazeus silhouette. Each uses its own lettering or print texture, subtle movement, and a color drawn from the current theme. [Shazeus mark](apps/web/public/shazeus-mark.svg)
 
 The animated scenes use ClaudeFolio’s SVG artwork. The aquarium is a rendered loop adapted from its Aquarium Live reef shader, including swimming fish, bubbles, sea grass, and shifting light. Shazeuscode provides still previews and places the art behind the workspace. [ClaudeFolio source](https://github.com/claudefoliothemes/claude-code-themes/tree/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1) · [Aquarium Live shader](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/aquarium-live/hooks/shader.ts) · [MIT license](apps/web/public/themes/motion/CLAUDEFOLIO-LICENSE.txt)
 

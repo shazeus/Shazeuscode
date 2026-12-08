@@ -13,7 +13,9 @@ import {
   RefreshCwIcon,
   SearchIcon,
   StarIcon,
+  UsersRoundIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type {
@@ -42,11 +44,16 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { Spinner } from "../ui/spinner";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { skillMarketCopy, type SkillMarketCopy, type SkillMarketLocale } from "./skillMarketCopy";
+import {
+  allSkills,
+  searchSkills,
+  skillCategoryKey,
+  skillPublisherKey,
+  uncategorizedSkill,
+} from "./skillMarketSearch";
 
 const pageSize = 24;
 const emptyCatalog: readonly DesktopSkillMarketEntry[] = [];
-const allCategories = "all";
-const uncategorized = "uncategorized";
 const favoriteSkillsKey = "shazeuscode.skillMarket.favorites";
 const FavoriteSkillSlugs = Schema.Array(Schema.String);
 const emptyFavoriteSkillSlugs: typeof FavoriteSkillSlugs.Type = [];
@@ -56,18 +63,6 @@ const providers = {
   codex: { name: "Codex", directory: "~/.agents/skills" },
   claude: { name: "Claude Code", directory: "~/.claude/skills" },
 } satisfies Record<DesktopSkillTarget, { name: string; directory: string }>;
-
-function searchText(value: string, locale: SkillMarketLocale) {
-  return value
-    .toLocaleLowerCase(locale)
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replaceAll("ı", "i");
-}
-
-function skillCategoryKey(item: DesktopSkillMarketEntry) {
-  return item.category ? `category:${item.category}` : uncategorized;
-}
 
 function skillInstallResult(
   item: DesktopSkillMarketEntry,
@@ -144,7 +139,8 @@ function SkillMarketDialog({
     emptyFavoriteSkillSlugs,
     FavoriteSkillSlugs,
   );
-  const [categoryFilter, setCategoryFilter] = useState(allCategories);
+  const [categoryFilter, setCategoryFilter] = useState(allSkills);
+  const [publisherFilter, setPublisherFilter] = useState(allSkills);
   const [visible, setVisible] = useState(pageSize);
   const [selected, setSelected] = useState<DesktopSkillMarketEntry | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -167,43 +163,42 @@ function SkillMarketDialog({
     (item) =>
       skillInstallResult(item, target, results[`${target}:${item.slug}`])?.status === "installed",
   );
-  const terms = searchText(query, locale).trim().split(/\s+/).filter(Boolean);
   const source = { all: entries, favorites, installed }[filter];
   const emptySourceTitle = {
     all: copy.noCatalog,
     favorites: favoriteIds.size === 0 ? copy.noFavorites : copy.favoritesUnavailable,
     installed: inventoryIncomplete ? copy.installCheckUnavailable : copy.noInstalls,
   }[filter];
-  const matchingSearch = source.filter((item) => {
-    if (terms.length === 0) return true;
-    const searchable = searchText(
-      `${item.name} ${item.title} ${item.publisher} ${item.slug} ${item.category ?? ""}`,
-      locale,
-    );
-    return terms.every((term) => searchable.includes(term));
-  });
   const categoryLabels = new Map(
     entries.map((item) => [skillCategoryKey(item), item.category ?? copy.uncategorized]),
   );
+  const publisherLabels = new Map(entries.map((item) => [skillPublisherKey(item), item.publisher]));
   const categories = [
-    { value: allCategories, label: copy.allCategories },
+    { value: allSkills, label: copy.allCategories },
     ...Array.from(categoryLabels, ([value, label]) => ({ value, label })).toSorted(
       (a, b) =>
-        Number(a.value === uncategorized) - Number(b.value === uncategorized) ||
+        Number(a.value === uncategorizedSkill) - Number(b.value === uncategorizedSkill) ||
         a.label.localeCompare(b.label, locale),
     ),
   ];
-  const activeCategory = categoryLabels.has(categoryFilter) ? categoryFilter : allCategories;
-  const categoryCounts = new Map<string, number>();
-  for (const item of matchingSearch) {
-    const key = skillCategoryKey(item);
-    categoryCounts.set(key, (categoryCounts.get(key) ?? 0) + 1);
-  }
-  categoryCounts.set(allCategories, matchingSearch.length);
-  const filtered =
-    activeCategory === allCategories
-      ? matchingSearch
-      : matchingSearch.filter((item) => skillCategoryKey(item) === activeCategory);
+  const publishers = [
+    { value: allSkills, label: copy.allPublishers },
+    ...Array.from(publisherLabels, ([value, label]) => ({ value, label })).toSorted((a, b) =>
+      a.label.localeCompare(b.label, locale),
+    ),
+  ];
+  const activeCategory = categoryLabels.has(categoryFilter) ? categoryFilter : allSkills;
+  const activePublisher = publisherLabels.has(publisherFilter) ? publisherFilter : allSkills;
+  const {
+    matches: filtered,
+    categoryCounts,
+    publisherCounts,
+  } = searchSkills(source, {
+    query,
+    locale,
+    category: activeCategory,
+    publisher: activePublisher,
+  });
   const number = new Intl.NumberFormat(locale);
   const selectedKey = selected ? `${target}:${selected.slug}` : null;
 
@@ -229,7 +224,10 @@ function SkillMarketDialog({
     if (items) {
       if (items.some((item) => item.localInstalls !== undefined)) setResults({});
       setCategoryFilter((current) =>
-        items.some((item) => skillCategoryKey(item) === current) ? current : allCategories,
+        items.some((item) => skillCategoryKey(item) === current) ? current : allSkills,
+      );
+      setPublisherFilter((current) =>
+        items.some((item) => skillPublisherKey(item) === current) ? current : allSkills,
       );
     }
   }
@@ -247,6 +245,11 @@ function SkillMarketDialog({
 
   function selectCategory(nextCategory: string) {
     setCategoryFilter(nextCategory);
+    resetPage();
+  }
+
+  function selectPublisher(nextPublisher: string) {
+    setPublisherFilter(nextPublisher);
     resetPage();
   }
 
@@ -315,7 +318,7 @@ function SkillMarketDialog({
 
         <div hidden={selected !== null} className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-3 border-b border-border bg-background/40 px-4 py-3 sm:px-7">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_13rem]">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,24rem)]">
               <div className="min-w-0">
                 <InputGroup size="lg">
                   <InputGroupAddon>
@@ -361,34 +364,27 @@ function SkillMarketDialog({
                   <RefreshCwIcon aria-hidden="true" />
                 )}
               </Button>
-              <div className="col-span-2 min-w-0 sm:col-span-1">
-                <Select
-                  items={categories}
+              <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 md:col-span-1">
+                <CatalogFacet
+                  label={copy.category}
+                  icon={FoldersIcon}
+                  options={categories}
+                  counts={categoryCounts}
+                  number={number}
                   value={activeCategory}
                   disabled={entries.length === 0}
-                  onValueChange={(value) => {
-                    if (value !== null) selectCategory(value);
-                  }}
-                >
-                  <SelectTrigger aria-label={copy.category} size="lg">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <FoldersIcon aria-hidden="true" />
-                      <SelectValue />
-                    </span>
-                  </SelectTrigger>
-                  <SelectPopup align="end" alignItemWithTrigger={false}>
-                    {categories.map(({ value, label }) => (
-                      <SelectItem key={value} value={value} label={label}>
-                        <span className="flex items-center justify-between gap-4">
-                          <span className="wrap-anywhere">{label}</span>
-                          <span className="text-xs text-muted-foreground tabular-nums">
-                            {number.format(categoryCounts.get(value) ?? 0)}
-                          </span>
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
+                  onChange={selectCategory}
+                />
+                <CatalogFacet
+                  label={copy.publisher}
+                  icon={UsersRoundIcon}
+                  options={publishers}
+                  counts={publisherCounts}
+                  number={number}
+                  value={activePublisher}
+                  disabled={entries.length === 0}
+                  onChange={selectPublisher}
+                />
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -495,15 +491,26 @@ function SkillMarketDialog({
                       {copy.clear}
                     </Button>
                   )}
-                  {activeCategory !== allCategories && source.length > 0 && (
+                  {activeCategory !== allSkills && source.length > 0 && (
                     <Button
                       variant="outline"
                       onClick={() => {
-                        selectCategory(allCategories);
+                        selectCategory(allSkills);
                         searchInput.current?.focus();
                       }}
                     >
                       {copy.clearCategory}
+                    </Button>
+                  )}
+                  {activePublisher !== allSkills && source.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        selectPublisher(allSkills);
+                        searchInput.current?.focus();
+                      }}
+                    >
+                      {copy.clearPublisher}
                     </Button>
                   )}
                 </div>
@@ -588,6 +595,56 @@ function SkillMarketDialog({
   );
 }
 
+function CatalogFacet({
+  label,
+  icon: Icon,
+  options,
+  counts,
+  number,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  icon: LucideIcon;
+  options: Array<{ value: string; label: string }>;
+  counts: ReadonlyMap<string, number>;
+  number: Intl.NumberFormat;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select
+      items={options}
+      value={value}
+      disabled={disabled}
+      onValueChange={(nextValue) => {
+        if (nextValue !== null) onChange(nextValue);
+      }}
+    >
+      <SelectTrigger aria-label={label} size="lg" className="min-w-0">
+        <span className="flex min-w-0 items-center gap-2">
+          <Icon aria-hidden="true" />
+          <SelectValue />
+        </span>
+      </SelectTrigger>
+      <SelectPopup align="end" alignItemWithTrigger={false}>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value} label={option.label}>
+            <span className="flex items-center justify-between gap-4">
+              <span className="wrap-anywhere">{option.label}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {number.format(counts.get(option.value) ?? 0)}
+              </span>
+            </span>
+          </SelectItem>
+        ))}
+      </SelectPopup>
+    </Select>
+  );
+}
+
 function ProviderPicker({
   copy,
   target,
@@ -635,6 +692,7 @@ function SkillCard({
   onToggleFavorite: () => void;
   onSelect: (trigger: HTMLButtonElement) => void;
 }) {
+  const title = item.title.trim() || item.name;
   return (
     <li className="relative min-w-0">
       <button
@@ -643,7 +701,10 @@ function SkillCard({
         onClick={(event) => onSelect(event.currentTarget)}
       >
         <span className="grid w-full min-w-0 gap-1 pe-8">
-          <span className="wrap-anywhere text-sm font-semibold leading-snug">{item.name}</span>
+          <span className="wrap-anywhere text-sm font-semibold leading-snug">{title}</span>
+          {item.name !== title && (
+            <code className="wrap-anywhere text-xs text-muted-foreground">{item.name}</code>
+          )}
           {item.category && (
             <span className="wrap-anywhere text-xs text-muted-foreground">{item.category}</span>
           )}
@@ -754,7 +815,7 @@ function SkillDetail({
 }) {
   const destination = providers[target].directory;
   const completed = result?.status === "installed" || result?.status === "exists";
-  const subtitle = item.title.trim() !== item.name.trim() ? item.title : "";
+  const title = item.title.trim() || item.name;
   const resultStatus = useRef<HTMLDivElement>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep focus on the result when the install button leaves the dialog.
@@ -785,10 +846,12 @@ function SkillDetail({
             tabIndex={-1}
             className="wrap-anywhere text-2xl font-semibold tracking-tight outline-none"
           >
-            {item.name}
+            {title}
           </h3>
-          {subtitle && (
-            <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">{subtitle}</p>
+          {item.name !== title && (
+            <code className="mt-1 block wrap-anywhere text-sm text-muted-foreground">
+              {item.name}
+            </code>
           )}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-3">

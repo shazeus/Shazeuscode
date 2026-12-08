@@ -1638,6 +1638,78 @@ html[data-scode-photo-wallpaper="vivid"] {
   }
 }
 
+@utility scode-wallpaper-chrome {
+  & [data-app-sidebar] [data-slot="sidebar-inner"] {
+    --scode-glass-color: var(--sidebar);
+    --scode-glass-opacity: 68%;
+    --scode-glass-blur: 12px;
+  }
+
+  & :is([data-chat-header], [data-scode-home-header]) {
+    --scode-glass-color: var(--toolbar-background);
+    --scode-glass-opacity: 64%;
+    --scode-glass-blur: 8px;
+    --scode-glass-divider: inset 0 -1px
+      color-mix(in srgb, var(--toolbar-foreground) 10%, transparent);
+  }
+
+  &
+    :is(
+      [data-app-sidebar] [data-slot="sidebar-inner"],
+      [data-chat-header],
+      [data-scode-home-header]
+    ) {
+    position: relative;
+    isolation: isolate;
+    background-color: transparent;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: color-mix(in srgb, var(--scode-glass-color) 78%, transparent);
+      box-shadow: var(--scode-glass-divider, none);
+
+      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        background-color: color-mix(
+          in srgb,
+          var(--scode-glass-color) var(--scode-glass-opacity),
+          transparent
+        );
+        -webkit-backdrop-filter: blur(var(--scode-glass-blur));
+        backdrop-filter: blur(var(--scode-glass-blur));
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      background-color: var(--scode-glass-color);
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+
+  @supports (backdrop-filter: url("#scode-sidebar-refraction")) {
+    & [data-app-sidebar] [data-slot="sidebar-inner"]::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 0.375rem;
+      z-index: -1;
+      pointer-events: none;
+      mask-image: linear-gradient(to right, transparent, #000);
+      backdrop-filter: url("#scode-sidebar-refraction");
+
+      @media (prefers-reduced-transparency: reduce) {
+        content: none;
+      }
+    }
+  }
+}
+
 /* Keep the photograph fixed while the sidebar slides or resizes. */
 html:not([data-scode-photo-wallpaper="hidden"]):is(
     [data-theme-id="scode-obsidyen"],
@@ -1648,6 +1720,7 @@ html:not([data-scode-photo-wallpaper="hidden"]):is(
     [data-theme-id="scode-ufuk"]
   )
   [data-scode-workspace]:has([data-scode-wallpaper]) {
+  @apply scode-wallpaper-chrome;
   --scode-wallpaper-center: 67%;
   position: relative;
   isolation: isolate;
@@ -1746,65 +1819,6 @@ html:not([data-scode-photo-wallpaper="hidden"]):is(
     @media (prefers-reduced-transparency: reduce) {
       border-radius: 0 0 0.75rem 0.75rem;
       background: var(--background);
-    }
-  }
-
-  @media not (prefers-reduced-transparency: reduce) {
-    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      & [data-app-sidebar] [data-slot="sidebar-inner"] {
-        --scode-glass-color: var(--sidebar);
-        --scode-glass-opacity: 52%;
-        --scode-glass-blur: 12px;
-        --scode-glass-divider: inset -1px 0
-          color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
-        background: transparent;
-      }
-
-      & :is([data-chat-header], [data-scode-home-header]) {
-        --scode-glass-color: var(--toolbar-background);
-        --scode-glass-opacity: 56%;
-        --scode-glass-blur: 8px;
-        --scode-glass-divider: inset 0 -1px
-          color-mix(in srgb, var(--toolbar-foreground) 10%, transparent);
-        background-color: transparent;
-      }
-
-      &
-        :is(
-          [data-app-sidebar] [data-slot="sidebar-inner"],
-          [data-chat-header],
-          [data-scode-home-header]
-        ) {
-        position: relative;
-        isolation: isolate;
-
-        &::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          z-index: -1;
-          pointer-events: none;
-          background: color-mix(
-            in srgb,
-            var(--scode-glass-color) var(--scode-glass-opacity),
-            transparent
-          );
-          -webkit-backdrop-filter: blur(var(--scode-glass-blur));
-          backdrop-filter: blur(var(--scode-glass-blur));
-          box-shadow: var(--scode-glass-divider);
-        }
-      }
-
-      & [data-app-sidebar] [data-slot="sidebar-inner"]::after {
-        content: "";
-        position: absolute;
-        inset: 0 0 0 auto;
-        width: 0.5rem;
-        z-index: -1;
-        pointer-events: none;
-        mask-image: linear-gradient(to right, transparent, #000 85%);
-        backdrop-filter: url("#scode-sidebar-refraction") blur(2px);
-      }
     }
   }
 }

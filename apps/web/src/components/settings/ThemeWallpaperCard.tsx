@@ -1,6 +1,8 @@
 import { useGT, useLocale } from "gt-react";
 import {
   ArrowUpIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CopyIcon,
   ImageIcon,
   Maximize2Icon,
@@ -10,7 +12,7 @@ import {
   PlusIcon,
   SunIcon,
 } from "lucide-react";
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { cn } from "../../lib/utils";
 import {
   getThemeColorsForMode,
@@ -40,17 +42,25 @@ const previewViews = [
   { id: "workspace", icon: MessageSquareIcon },
 ] as const;
 
+export type ThemeWallpaperEntry = { artwork: ThemeArtwork; theme: ThemeDefinition };
+
 function WallpaperChatPreview({
   appearance,
+  artwork,
   colors,
   copy,
 }: {
   appearance: ThemeAppearance;
+  artwork: ThemeArtwork;
   colors: ThemeDefinition["colors"];
   copy: ReturnType<typeof getThemeGalleryCopy>;
 }) {
   const assistantTone = appearance === "light" ? "#e2e8f0" : "#334155";
   const assistantMix = appearance === "light" ? "66%" : "56%";
+  const assistantSurface =
+    artwork.kind === "photo"
+      ? `color-mix(in oklab, ${colors.surface} ${assistantMix}, ${assistantTone})`
+      : `color-mix(in srgb, ${colors.surface} 96%, transparent)`;
   return (
     <div
       className="absolute inset-0 grid grid-cols-[1fr] sm:grid-cols-[minmax(0,21%)_1fr]"
@@ -64,7 +74,7 @@ function WallpaperChatPreview({
         } as CSSProperties
       }
     >
-      <div className="hidden min-w-0 border-e border-(--preview-edge) bg-(--preview-sidebar)/60 p-3 text-(--preview-sidebar-text) backdrop-blur-md sm:block">
+      <div className="hidden min-w-0 border-e border-(--preview-edge) bg-(--preview-sidebar)/[0.68] p-3 text-(--preview-sidebar-text) backdrop-blur-md sm:block [@media(prefers-reduced-transparency:reduce)]:bg-(--preview-sidebar)">
         <div className="mb-4 flex items-center justify-between gap-2">
           <PanelLeftIcon className="size-4 shrink-0" />
           <PlusIcon className="size-3.5 shrink-0" />
@@ -77,7 +87,7 @@ function WallpaperChatPreview({
         </div>
       </div>
       <div className="flex min-w-0 flex-col">
-        <div className="truncate border-b border-(--preview-edge) bg-(--preview-header)/70 px-3 py-2 text-xs font-medium text-(--preview-header-text) backdrop-blur-sm">
+        <div className="truncate border-b border-(--preview-edge) bg-(--preview-header)/[0.64] px-3 py-2 text-xs font-medium text-(--preview-header-text) backdrop-blur-sm [@media(prefers-reduced-transparency:reduce)]:bg-(--preview-header)">
           {copy.previewThread}
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2.5 px-3 py-2.5 sm:px-6 sm:py-4">
@@ -88,13 +98,16 @@ function WallpaperChatPreview({
             {copy.previewUserMessage}
           </div>
           <div
-            className="me-auto w-fit max-w-[90%] rounded-xl rounded-bl-sm px-2.5 py-1.5 text-xs shadow-sm"
-            style={{
-              background: `color-mix(in oklab, ${colors.surface} ${assistantMix}, ${assistantTone})`,
-              color: colors.text,
-            }}
+            className="me-auto w-fit min-w-0 max-w-[90%] rounded-xl rounded-bl-sm px-2.5 py-1.5 text-xs shadow-sm"
+            style={{ background: assistantSurface, color: colors.text }}
           >
             {copy.previewAssistantMessage}
+            <code
+              className="mt-1.5 hidden w-fit rounded px-1.5 py-0.5 font-mono sm:block"
+              style={{ background: colors.codeBackground, color: colors.codeForeground }}
+            >
+              {"vp test"}
+            </code>
           </div>
           <div
             className="mt-auto flex min-w-0 items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-xs shadow-sm"
@@ -119,8 +132,8 @@ function WallpaperChatPreview({
 }
 
 export function ThemeWallpaperCard({
-  artwork,
-  theme,
+  entry,
+  gallery,
   activeModes,
   initialAppearance,
   onUse,
@@ -128,25 +141,50 @@ export function ThemeWallpaperCard({
   onDuplicate,
   favorite,
 }: {
-  artwork: ThemeArtwork;
-  theme: ThemeDefinition;
+  entry: ThemeWallpaperEntry;
+  gallery: ReadonlyArray<ThemeWallpaperEntry>;
   activeModes: ReadonlyArray<ThemeAppearance>;
   initialAppearance: ThemeAppearance;
-  onUse: () => boolean;
-  onUseMode: (appearance: ThemeAppearance) => boolean;
+  onUse: (themeId: string) => boolean;
+  onUseMode: (appearance: ThemeAppearance, themeId: string) => boolean;
   onDuplicate: () => void;
   favorite: { active: boolean; toggle: () => void };
 }) {
   const gt = useGT();
   const copy = getThemeGalleryCopy(useLocale());
+  const { artwork, theme } = entry;
   const [open, setOpen] = useState(false);
   const [appearance, setAppearance] = useState(initialAppearance);
   const [view, setView] = useState<(typeof previewViews)[number]["id"]>("wallpaper");
+  const [previewThemeId, setPreviewThemeId] = useState(theme.id);
   const firstPreviewControl = useRef<HTMLButtonElement>(null);
-  const colors = getThemeColorsForMode(theme, appearance) ?? theme.colors;
+  const previewIndex = gallery.findIndex(({ theme }) => theme.id === previewThemeId);
+  const { artwork: previewArtwork, theme: previewTheme } = gallery[previewIndex] ?? entry;
+  const colors = getThemeColorsForMode(previewTheme, appearance) ?? previewTheme.colors;
   const thumbnailColors = getThemeColorsForMode(theme, initialAppearance) ?? theme.colors;
   const modeLabels = { light: gt`Light`, dark: gt`Dark` };
-  const animated = artwork.kind === "motion" || artwork.kind === "logo";
+  const animated = previewArtwork.kind === "motion" || previewArtwork.kind === "logo";
+  const canBrowse = gallery.length > 1;
+  const movePreview = (step: -1 | 1) => {
+    const nextIndex = (Math.max(0, previewIndex) + step + gallery.length) % gallery.length;
+    setPreviewThemeId(gallery[nextIndex]!.theme.id);
+  };
+  const handlePreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      !canBrowse ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    movePreview(event.key === "ArrowLeft" ? -1 : 1);
+  };
 
   return (
     <Dialog
@@ -155,6 +193,7 @@ export function ThemeWallpaperCard({
         if (nextOpen) {
           setAppearance(initialAppearance);
           setView("wallpaper");
+          setPreviewThemeId(theme.id);
         }
         setOpen(nextOpen);
       }}
@@ -234,9 +273,46 @@ export function ThemeWallpaperCard({
         className="max-w-4xl"
         data-scode-motion-preview-dialog={animated ? "" : undefined}
         initialFocus={firstPreviewControl}
+        onKeyDown={handlePreviewKeyDown}
       >
         <DialogHeader className="me-8">
-          <DialogTitle>{theme.label}</DialogTitle>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <DialogTitle aria-live="polite">{previewTheme.label}</DialogTitle>
+            {canBrowse ? (
+              <div
+                aria-label={copy.browseWallpapers}
+                className="flex shrink-0 items-center gap-1"
+                role="group"
+              >
+                <SharedTooltipTrigger
+                  label={copy.previewPrevious}
+                  render={
+                    <Button
+                      aria-label={copy.previewPrevious}
+                      size="icon"
+                      variant="outline"
+                      onClick={() => movePreview(-1)}
+                    >
+                      <ChevronLeftIcon />
+                    </Button>
+                  }
+                />
+                <SharedTooltipTrigger
+                  label={copy.previewNext}
+                  render={
+                    <Button
+                      aria-label={copy.previewNext}
+                      size="icon"
+                      variant="outline"
+                      onClick={() => movePreview(1)}
+                    >
+                      <ChevronRightIcon />
+                    </Button>
+                  }
+                />
+              </div>
+            ) : null}
+          </div>
           <DialogDescription className="sr-only">
             {animated ? copy.motionPreviewHint : copy.previewHint}
           </DialogDescription>
@@ -279,17 +355,22 @@ export function ThemeWallpaperCard({
           <div
             aria-hidden
             className="relative isolate aspect-[4/3] min-h-48 w-full overflow-hidden rounded-lg border border-border/70 sm:aspect-video sm:max-h-[max(14rem,55dvh)]"
-            data-theme-library-card={artwork.id}
+            data-theme-library-card={previewArtwork.id}
             style={{ backgroundColor: colors.canvas }}
           >
             <ThemeWallpaperArtwork
               appearance={appearance}
-              artwork={artwork}
+              artwork={previewArtwork}
               colors={colors}
               presentation={view}
             />
             {view === "workspace" ? (
-              <WallpaperChatPreview appearance={appearance} colors={colors} copy={copy} />
+              <WallpaperChatPreview
+                appearance={appearance}
+                artwork={previewArtwork}
+                colors={colors}
+                copy={copy}
+              />
             ) : null}
           </div>
         </DialogPanel>
@@ -298,7 +379,7 @@ export function ThemeWallpaperCard({
             size="sm-touch"
             variant="outline"
             onClick={() => {
-              if (onUse()) setOpen(false);
+              if (onUse(previewTheme.id)) setOpen(false);
             }}
           >
             {copy.applyBoth}
@@ -306,7 +387,7 @@ export function ThemeWallpaperCard({
           <DialogAction
             size="sm-touch"
             onClick={() => {
-              if (onUseMode(appearance)) setOpen(false);
+              if (onUseMode(appearance, previewTheme.id)) setOpen(false);
             }}
           >
             {appearance === "light" ? copy.applyLight : copy.applyDark}
