@@ -50,7 +50,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group"
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { MotionWallpaperSetting } from "./MotionWallpaperSetting";
-import { PhotoWallpaperSetting } from "./PhotoWallpaperSetting";
+import { LocalWallpaperSetting, PhotoWallpaperSetting } from "./PhotoWallpaperSetting";
 import { ThemeFavoriteButton } from "./ThemeFavoriteButton";
 import { ThemeImportDialog } from "./ThemeImportDialog";
 import { useSearchableSetting } from "./settingsSearch";
@@ -1120,6 +1120,7 @@ export function ThemeLibrary({
         {setting("color-scheme").title}
       </h3>
       {renderModeTiles()}
+      <LocalWallpaperSetting />
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3 px-3 pt-5 sm:px-4">
         <h3 className="text-base font-semibold text-foreground">{setting("theme").title}</h3>
         <div className="flex flex-wrap items-center justify-end gap-2">

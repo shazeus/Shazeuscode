@@ -1,6 +1,13 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
-import { NVIDIA_NAME, NVIDIA_PRESET_ID, ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import {
+  NVIDIA_API_KEY,
+  NVIDIA_API_KEY_DESCRIPTION,
+  NVIDIA_API_KEY_LABEL,
+  NVIDIA_NAME,
+  NVIDIA_PRESET_ID,
+} from "../../nvidiaProviderPreset";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
@@ -67,7 +74,6 @@ import { useSecretSources } from "./SecretSourceInput";
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("codex");
-const NVIDIA_API_KEY = "NVIDIA_API_KEY";
 const OPENCODE_DRIVER_KIND = ProviderDriverKind.make("opencode");
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 const DEFAULT_DRIVER_OPTION = providerClients.definitions[0]!;
@@ -256,7 +262,9 @@ export function AddProviderInstanceDialog({
             ? `${driver}_custom`
             : driver;
         if (candidateLabel === defaultIdentity.label) return fallback;
-        return deriveInstanceId(driver, candidateLabel) || fallback;
+        return (
+          deriveInstanceId(isNvidiaPreset ? NVIDIA_PRESET_ID : driver, candidateLabel) || fallback
+        );
       },
       label,
       existingIds,
@@ -779,17 +787,8 @@ export function AddProviderInstanceDialog({
               {isNvidiaPreset && wizardStep === 2 ? (
                 <SettingsGroup variant="plain">
                   <SettingsRow
-                    title={
-                      <label htmlFor="add-nvidia-api-key">
-                        <T>NVIDIA API key</T>
-                      </label>
-                    }
-                    description={
-                      <T>
-                        NVIDIA NIM uses the local OpenCode runtime. Leave this blank if OpenCode
-                        already has an NVIDIA key.
-                      </T>
-                    }
+                    title={<label htmlFor="add-nvidia-api-key">{m(NVIDIA_API_KEY_LABEL)}</label>}
+                    description={m(NVIDIA_API_KEY_DESCRIPTION)}
                     control={
                       <Input
                         id="add-nvidia-api-key"

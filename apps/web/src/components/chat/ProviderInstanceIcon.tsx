@@ -19,6 +19,7 @@ import {
 } from "../Icons";
 
 import { cn } from "~/lib/utils";
+import { isNvidiaProviderPreset } from "../../nvidiaProviderPreset";
 import { providerClients } from "../settings/providerDriverMeta";
 import { ProviderPackageIcon } from "./ProviderPackageIcon";
 import {
@@ -26,9 +27,6 @@ import {
   officialAcpRegistryIconUrlForAgentId,
   resolveOfficialAcpRegistryIconUrl,
 } from "../settings/AcpRegistryIcon";
-
-export const NVIDIA_PRESET_ID = "nvidia-nim";
-export const NVIDIA_NAME = "NVIDIA NIM";
 
 const PROVIDER_ICON_BY_PROVIDER: Partial<Record<ProviderDriverKind, Icon>> = {
   [ProviderDriverKind.make("codex")]: OpenAI,
@@ -105,11 +103,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   badgeClassName?: string;
   indicatorBackground?: string;
 }) {
-  const isNvidia =
-    props.driverKind === "opencode" &&
-    (props.displayName.trim().toLowerCase() === NVIDIA_NAME.toLowerCase() ||
-      props.instanceId === NVIDIA_PRESET_ID ||
-      props.instanceId?.startsWith(`${NVIDIA_PRESET_ID}-`));
+  const isNvidia = isNvidiaProviderPreset(props.driverKind, props.displayName, props.instanceId);
   const Icon = isNvidia ? NvidiaIcon : (PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null);
   const packageIcon = isNvidia ? undefined : providerClients.get(props.driverKind)?.icon;
   const indicatorBackground = props.indicatorBackground ?? "var(--card)";

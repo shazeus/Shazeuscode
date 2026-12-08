@@ -39,6 +39,12 @@ import {
   toCustomModelSetting,
 } from "@t3tools/shared/model";
 import { cn } from "../../lib/utils";
+import {
+  isNvidiaProviderPreset,
+  NVIDIA_API_KEY,
+  NVIDIA_API_KEY_DESCRIPTION,
+  NVIDIA_API_KEY_LABEL,
+} from "../../nvidiaProviderPreset";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { normalizeProviderAccentColor } from "../../providerInstances";
@@ -1020,7 +1026,22 @@ export function ProviderInstanceCard({
         : (rest as ProviderInstanceConfig),
     );
   };
-  const environmentFields = driverOption?.environmentFields ?? [];
+  const driverEnvironmentFields = driverOption?.environmentFields ?? [];
+  const showNvidiaCredential =
+    isNvidiaProviderPreset(instance.driver, displayName, instanceId) ||
+    (instance.driver === "opencode" &&
+      readProviderEnvironmentVariable(instance.environment, NVIDIA_API_KEY) !== undefined);
+  const environmentFields = showNvidiaCredential
+    ? [
+        {
+          name: NVIDIA_API_KEY,
+          label: m(NVIDIA_API_KEY_LABEL),
+          description: m(NVIDIA_API_KEY_DESCRIPTION),
+          sensitive: true,
+        },
+        ...driverEnvironmentFields,
+      ]
+    : driverEnvironmentFields;
   const environmentFieldNames = new Set(environmentFields.map((field) => field.name));
   const genericEnvironment = providerEnvironmentWithoutNames(
     instance.environment,

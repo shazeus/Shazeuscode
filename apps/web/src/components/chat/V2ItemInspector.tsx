@@ -217,7 +217,7 @@ export function TurnItemDetailStatus(props: {
   }
   if (props.error) {
     return (
-      <div className="text-destructive text-xs">
+      <div className="text-destructive text-xs" data-work-log-diagnostic="">
         <T>
           Couldn&apos;t load output: <Var>{props.error}</Var>
         </T>

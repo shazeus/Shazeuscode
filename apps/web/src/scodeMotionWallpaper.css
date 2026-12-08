@@ -88,6 +88,27 @@
   --scode-wallpaper-focus: 57% 63%;
 }
 
+:is(html[data-theme-id="scode-earthrise"], [data-scode-motion-preview="scode-earthrise"]) {
+  --scode-motion-still: url("/themes/motion/earthrise-still.webp");
+  --scode-motion-scene: url("/themes/motion/earthrise.svg");
+  --scode-wallpaper-focus: 65% 52%;
+}
+
+:is(
+  html[data-theme-id="scode-capybara-onsen"],
+  [data-scode-motion-preview="scode-capybara-onsen"]
+) {
+  --scode-motion-still: url("/themes/motion/capybara-onsen-still.webp");
+  --scode-motion-scene: url("/themes/motion/capybara-onsen.svg");
+  --scode-wallpaper-focus: 55% 63%;
+}
+
+:is(html[data-theme-id="scode-pixel-shrine"], [data-scode-motion-preview="scode-pixel-shrine"]) {
+  --scode-motion-still: url("/themes/motion/pixel-shrine-still.webp");
+  --scode-motion-scene: url("/themes/motion/pixel-shrine.svg");
+  --scode-wallpaper-focus: 64% 60%;
+}
+
 :is(html[data-theme-id="scode-morning-light"], [data-scode-motion-preview="scode-morning-light"]) {
   --scode-motion-still: url("/themes/motion/morning-light-still.webp");
   --scode-motion-scene: url("/themes/motion/morning-light.svg");
@@ -225,7 +246,7 @@ html:has([data-app-modal][data-open]) [data-scode-workspace]:has([data-scode-wal
   }
 }
 
-html:is(
+html:not([data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"])):is(
     [data-theme-id="scode-ascii-signal"],
     [data-theme-id="scode-dot-matrix"],
     [data-theme-id="scode-dither"],
@@ -237,6 +258,9 @@ html:is(
     [data-theme-id="scode-sky-islands"],
     [data-theme-id="scode-turtle-lagoon"],
     [data-theme-id="scode-beach-bungalow"],
+    [data-theme-id="scode-earthrise"],
+    [data-theme-id="scode-capybara-onsen"],
+    [data-theme-id="scode-pixel-shrine"],
     [data-theme-id="scode-morning-light"],
     [data-theme-id="scode-fireside"],
     [data-theme-id="scode-northern-lights"],

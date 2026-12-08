@@ -70,6 +70,9 @@ const builtInSearchNames: Readonly<Record<string, string | undefined>> = {
   "scode-digital-rain": "Digital Rain ASCII",
   "scode-pixel-cosmos": "Pixel Cosmos",
   "scode-aquarium": "Aquarium fish underwater balık su altı",
+  "scode-earthrise": "Earthrise astronaut lunar moon landscape dünya doğuşu ay yüzeyi",
+  "scode-capybara-onsen": "Capybara Onsen hot springs snow kapibara kaplıca kar",
+  "scode-pixel-shrine": "Pixel Shrine pagoda moon reflection piksel tapınak ay ışığı",
   "scode-morning-light": "Morning Light sun tea window sabah güneş pencere sakin",
   "scode-fireside": "Fireside fireplace hearth snow cat şömine ocak kar kedi sakin",
   "scode-northern-lights": "Northern Lights aurora mountains kuzey ışıkları kutup ışıkları",
@@ -217,7 +220,17 @@ const galleryCopy = {
     wallpaper: "Wallpaper intensity",
     wallpaperPreviewIntensity: "Preview intensity",
     saveWallpaperIntensity: "Save on this device",
-    wallpaperScope: "Applies to photo themes on this device.",
+    wallpaperScope: "Applies to personal photos and photo themes on this device.",
+    localWallpaper: "Personal wallpaper",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
+    localWallpaperDescription: "Use a photo from this device behind your chats.",
+    chooseLocalWallpaper: "Choose photo",
+    changeLocalWallpaper: "Change photo",
+    removeLocalWallpaper: "Remove photo",
+    savingLocalWallpaper: "Saving wallpaper…",
+    localWallpaperImageError:
+      "Could not open the photo. Choose a JPEG, PNG, or WebP file up to 32 MB.",
+    localWallpaperStorageError: "Could not update the wallpaper on this device.",
     wallpaperLevels: { hidden: "Off", subtle: "Subtle", standard: "Standard", vivid: "Vivid" },
   },
   tr: {
@@ -272,7 +285,17 @@ const galleryCopy = {
     wallpaper: "Fotoğraf yoğunluğu",
     wallpaperPreviewIntensity: "Önizleme yoğunluğu",
     saveWallpaperIntensity: "Cihaza kaydet",
-    wallpaperScope: "Bu cihazdaki fotoğraflı temalar için geçerlidir.",
+    wallpaperScope: "Bu cihazdaki kişisel fotoğraf ve fotoğraflı temalar için geçerlidir.",
+    localWallpaper: "Kişisel duvar kâğıdı",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- getThemeGalleryCopy selects the localized text.
+    localWallpaperDescription: "Cihazındaki bir fotoğrafı sohbet arka planı olarak kullan.",
+    chooseLocalWallpaper: "Fotoğraf seç",
+    changeLocalWallpaper: "Fotoğrafı değiştir",
+    removeLocalWallpaper: "Fotoğrafı kaldır",
+    savingLocalWallpaper: "Duvar kâğıdı kaydediliyor…",
+    localWallpaperImageError:
+      "Fotoğraf açılamadı. En fazla 32 MB boyutunda bir JPEG, PNG veya WebP dosyası seç.",
+    localWallpaperStorageError: "Bu cihazdaki duvar kâğıdı güncellenemedi.",
     wallpaperLevels: { hidden: "Kapalı", subtle: "Hafif", standard: "Standart", vivid: "Belirgin" },
   },
 };
