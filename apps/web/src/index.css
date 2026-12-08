@@ -1604,15 +1604,64 @@ html:is(
       & .chat-markdown {
         color: var(--contrast-card-foreground);
       }
+
+      &:has(:is(.chat-markdown pre, .chat-markdown-table-container)) {
+        width: 100%;
+      }
+    }
+
+    & .chat-markdown-codeblock-header {
+      padding-block: 0.25rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--code-foreground) 12%, transparent);
+      background-color: color-mix(in srgb, var(--code-background) 94%, var(--code-foreground));
+    }
+
+    & [data-work-log-panel] {
+      --work-log-edge: color-mix(in srgb, var(--card-foreground) 14%, transparent);
+      max-inline-size: 42rem;
+
+      & > :first-child:not(:empty) {
+        padding: 0.12rem 0.5rem;
+        border-inline: 1px solid var(--work-log-edge);
+        background: color-mix(in srgb, var(--card) 94%, transparent);
+      }
+
+      &[data-work-log-start] > :first-child {
+        padding-block-start: 0.4rem;
+        border-block-start: 1px solid var(--work-log-edge);
+        border-start-start-radius: var(--radius-xl);
+        border-start-end-radius: var(--radius-xl);
+      }
+
+      &[data-work-log-end] {
+        padding-block-end: 0.65rem;
+
+        & > :first-child {
+          padding-block-end: 0.4rem;
+          border-block-end: 1px solid var(--work-log-edge);
+          border-end-start-radius: var(--radius-xl);
+          border-end-end-radius: var(--radius-xl);
+          box-shadow: 0 10px 18px -13px rgb(0 0 0 / 0.58);
+        }
+      }
+
+      &[data-work-log-start][data-work-log-end] {
+        inline-size: fit-content;
+        max-inline-size: min(100%, 42rem);
+      }
+
+      & [data-work-log-warning-label] {
+        color: var(--contrast-card-foreground);
+      }
+    }
+
+    & [data-work-log-output] {
+      @apply rounded-md border border-border/60 bg-code px-3 py-2;
     }
 
     &
       :is(
         [data-timeline-row-kind="event"],
-        [data-timeline-row-kind="work"],
-        [data-timeline-row-kind="work-toggle"],
-        [data-timeline-row-kind="work-live"],
-        [data-timeline-row-kind="thinking"],
         [data-timeline-row-kind="working"],
         [data-timeline-row-kind="context-compaction"],
         [data-timeline-row-kind="turn-fold"],

@@ -539,6 +539,7 @@ export type TimelineLatestRun = Pick<
 const LIVE_ACTIVITY_ROW_ID = "live-activity-row";
 
 export type MessagesTimelineRow = MessagesTimelineRowContent & {
+  readonly joinsPreviousWorkLog?: boolean;
   readonly continuesWorkLog?: boolean;
   readonly historyEndOrdinal?: number | undefined;
 };
@@ -2668,8 +2669,12 @@ export function deriveMessagesTimelineRows(
     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
   );
   return result.map((row, index) => {
-    if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
-      return { ...row, continuesWorkLog: true };
+    if (timelineRowIsWorkLog(row)) {
+      return {
+        ...row,
+        joinsPreviousWorkLog: timelineRowIsWorkLog(result[index - 1]),
+        continuesWorkLog: timelineRowIsWorkLog(result[index + 1]),
+      };
     }
     if (!timelineRowIsOwnUserMessage(row)) return row;
     const previous = result[index - 1];
@@ -3011,7 +3016,14 @@ export function computeStableMessagesTimelineRows(
 }
 
 function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean {
-  if (a.kind !== b.kind || a.id !== b.id || a.continuesWorkLog !== b.continuesWorkLog) return false;
+  if (
+    a.kind !== b.kind ||
+    a.id !== b.id ||
+    a.joinsPreviousWorkLog !== b.joinsPreviousWorkLog ||
+    a.continuesWorkLog !== b.continuesWorkLog
+  ) {
+    return false;
+  }
 
   switch (a.kind) {
     case "working":

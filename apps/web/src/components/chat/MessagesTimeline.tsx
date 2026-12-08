@@ -1986,6 +1986,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       )}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
+      data-work-log-panel={isWorkLogRow ? "" : undefined}
+      data-work-log-start={isWorkLogRow && !row.joinsPreviousWorkLog ? "" : undefined}
+      data-work-log-end={isWorkLogRow && !row.continuesWorkLog ? "" : undefined}
       data-message-id={
         row.kind === "message" || row.kind === "assistant-meta" ? row.message.id : undefined
       }

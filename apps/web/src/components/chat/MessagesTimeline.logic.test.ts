@@ -248,6 +248,43 @@ describe("deriveMessagesTimelineRows", () => {
     },
   );
 
+  it("updates the start of a notice group when earlier work arrives", () => {
+    const fixture = makeStreamingTimelineFixture();
+    const createdAt = fixture.time(0);
+    const notices: TimelineEntry[] = ["first", "second", "third"].map((id) => ({
+      id,
+      kind: "work",
+      createdAt,
+      entry: {
+        id,
+        createdAt,
+        label: id,
+        tone: "info",
+        itemType: "system_notice",
+        sourceActivityKind: "runtime.warning",
+      },
+    }));
+    const derive = (timelineEntries: TimelineEntry[]) =>
+      deriveMessagesTimelineRows({
+        timelineEntries,
+        isWorking: false,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+      });
+    const previous = computeStableMessagesTimelineRows(derive(notices.slice(1)), {
+      byId: new Map(),
+      result: [],
+    });
+    expect(previous.byId.get("second")?.joinsPreviousWorkLog).toBe(false);
+
+    const complete = computeStableMessagesTimelineRows(derive(notices), previous);
+    expect(complete.result).toMatchObject([
+      { id: "first", joinsPreviousWorkLog: false, continuesWorkLog: true },
+      { id: "second", joinsPreviousWorkLog: true, continuesWorkLog: true },
+      { id: "third", joinsPreviousWorkLog: true, continuesWorkLog: false },
+    ]);
+  });
+
   it.each([false])(
     "gives live compaction the activity slot and restores Thinking (runless: %s)",
     (runless) => {
