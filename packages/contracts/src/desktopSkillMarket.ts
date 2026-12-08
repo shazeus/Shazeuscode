@@ -6,8 +6,9 @@ export type DesktopSkillTarget = typeof DesktopSkillTarget.Type;
 export const DesktopSkillMarketEntry = Schema.Struct({
   slug: Schema.String,
   title: Schema.String,
-  publisherAndCategory: Schema.String,
-  keywords: Schema.String,
+  name: Schema.String,
+  publisher: Schema.String,
+  logo: Schema.NullOr(Schema.String),
 });
 export type DesktopSkillMarketEntry = typeof DesktopSkillMarketEntry.Type;
 

@@ -1,15 +1,40 @@
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 
 const FALLBACK_TRIAGE_COMMAND = "npx t3 triage";
-const DOWNLOAD_URL = "https://t3.codes/download";
-const ISSUE_URL = "https://github.com/pingdotgg/t3code/issues/new";
+const DOWNLOAD_URL = "https://github.com/shazeus/Shazeuscode/releases";
+const ISSUE_URL = "https://github.com/shazeus/Shazeuscode/issues/new";
 const LAST_FAILURE_KEY = "t3code:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;
 const MAX_ERROR_CHARS = 6_000;
-const COPY_BLOCKED = "Copy was blocked. The text is selected so you can copy it manually.";
-const UPDATE_DOWNLOAD_FAILED = "The update download failed. Try Download update again.";
-const UPDATE_INSTALL_FAILED = "The update install failed. Try Restart to update again.";
+const COPY_BLOCKED = () =>
+  bootText(
+    "Copy was blocked. The text is selected so you can copy it manually.",
+    "Kopyalama engellendi. Seçili metni elle kopyalayabilirsin.",
+  );
+const UPDATE_DOWNLOAD_FAILED = () =>
+  bootText(
+    "The update download failed. Try Download update again.",
+    "Güncelleme indirilemedi. Tekrar indirmeyi dene.",
+  );
+const UPDATE_INSTALL_FAILED = () =>
+  bootText(
+    "The update install failed. Try Restart to update again.",
+    "Güncelleme kurulamadı. Yeniden başlatmayı dene.",
+  );
+
+function bootText(english: string, turkish: string): string {
+  let language = navigator.language;
+  try {
+    language =
+      localStorage.getItem("shazeuscode:ui-language") ??
+      window.desktopBridge?.getPreferredSystemLanguages?.()?.[0] ??
+      language;
+  } catch {
+    // The browser language is available before the application starts.
+  }
+  return /^tr(?:-|$)/i.test(language) ? turkish : english;
+}
 
 /** The Windows launcher is a `.cmd` run from PowerShell, which needs `&` to run a quoted path. */
 function launcherCommand(launcherPath: string) {
@@ -193,7 +218,9 @@ function copyText(target: HTMLElement, onCopied: () => void, onBlocked: (hint: s
     selectContents(target);
     if (copySelection()) return onCopied();
     onBlocked(
-      /Mac|iPhone|iPad/.test(navigator.platform) ? "Press ⌘C to copy" : "Press Ctrl+C to copy",
+      /Mac|iPhone|iPad/.test(navigator.platform)
+        ? bootText("Press ⌘C to copy", "Kopyalamak için ⌘C’ye bas")
+        : bootText("Press Ctrl+C to copy", "Kopyalamak için Ctrl+C’ye bas"),
     );
   };
   const clipboard = window.isSecureContext ? navigator.clipboard : undefined;
@@ -213,16 +240,21 @@ function mountUpdateButton(
     button.hidden = action === null;
     // aria-disabled keeps keyboard focus on the button while the download runs.
     button.setAttribute("aria-disabled", String(action?.kind === "downloading"));
-    if (action?.kind === "download") button.textContent = "Download update";
+    if (action?.kind === "download")
+      button.textContent = bootText("Download update", "Güncellemeyi indir");
     if (action?.kind === "downloading")
-      button.textContent = `Downloading update (${action.percent}%)`;
-    if (action?.kind === "install") button.textContent = "Restart to update";
+      button.textContent = bootText(
+        `Downloading update (${action.percent}%)`,
+        `Güncelleme indiriliyor (%${action.percent})`,
+      );
+    if (action?.kind === "install")
+      button.textContent = bootText("Restart to update", "Güncellemek için yeniden başlat");
     const failure = !action
       ? ""
       : state.errorContext === "download"
-        ? UPDATE_DOWNLOAD_FAILED
+        ? UPDATE_DOWNLOAD_FAILED()
         : state.errorContext === "install"
-          ? UPDATE_INSTALL_FAILED
+          ? UPDATE_INSTALL_FAILED()
           : "";
     if (failure === note.textContent) return;
     note.textContent = failure;
@@ -238,7 +270,7 @@ function mountUpdateButton(
           : undefined;
     run?.then(
       (result) => render(result.state),
-      (error: unknown) => console.warn("Could not update T3 Code.", error),
+      (error: unknown) => console.warn("Could not update Shazeuscode.", error),
     );
   });
   // A pushed state is newer than the initial read, so the read must not overwrite it.
@@ -258,7 +290,7 @@ function mountUpdateButton(
 }
 
 export function showBootError(error: unknown) {
-  console.error("T3 Code failed to start.", error);
+  console.error("Shazeuscode failed to start.", error);
   const bootShell = document.getElementById("boot-shell");
   if (!bootShell) return;
 
@@ -277,11 +309,16 @@ export function showBootError(error: unknown) {
   };
 
   const message = element("div", {}, [
-    element("h1", { textContent: "T3 Code failed to start" }),
+    element("h1", {
+      textContent: bootText("Shazeuscode failed to start", "Shazeuscode başlatılamadı"),
+    }),
     element("p", {
       textContent: offline
-        ? "This browser appears to be offline. Check the connection, then reload."
-        : "We are not sure why. Try a reload first.",
+        ? bootText(
+            "This browser appears to be offline. Check the connection, then reload.",
+            "Tarayıcı çevrimdışı görünüyor. Bağlantını kontrol et ve sayfayı yenile.",
+          )
+        : bootText("We are not sure why. Try a reload first.", "Sayfayı yenilemeyi dene."),
     }),
   ]);
   message.setAttribute("role", "alert");
@@ -289,7 +326,7 @@ export function showBootError(error: unknown) {
   const reload = element("button", {
     id: "boot-error-reload",
     type: "button",
-    textContent: "Reload",
+    textContent: bootText("Reload", "Yenile"),
   });
   reload.addEventListener("click", () => window.location.reload());
   const update = element("button", { id: "boot-error-update", type: "button", hidden: true });
@@ -300,28 +337,24 @@ export function showBootError(error: unknown) {
   const copyCommand = element("button", {
     className: "boot-error-icon",
     type: "button",
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
-    title: "Copy command",
+    title: bootText("Copy command", "Komutu kopyala"),
     innerHTML: COPY_ICON,
   });
-  // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
-  copyCommand.setAttribute("aria-label", "Copy command");
+  copyCommand.setAttribute("aria-label", bootText("Copy command", "Komutu kopyala"));
   copyCommand.addEventListener("click", () =>
     copyText(
       command,
       () => {
         copyCommand.innerHTML = CHECK_ICON;
-        copyCommand.title = "Copied";
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
-        copyCommand.setAttribute("aria-label", "Copied");
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
-        announce("Copied to clipboard.");
+        copyCommand.title = bootText("Copied", "Kopyalandı");
+        copyCommand.setAttribute("aria-label", bootText("Copied", "Kopyalandı"));
+        announce(bootText("Copied to clipboard.", "Panoya kopyalandı."));
       },
       (hint) => {
         copyCommand.textContent = hint;
         copyCommand.title = hint;
         copyCommand.setAttribute("aria-label", hint);
-        announce(COPY_BLOCKED);
+        announce(COPY_BLOCKED());
       },
     ),
   );
@@ -334,25 +367,30 @@ export function showBootError(error: unknown) {
     console.warn("Could not describe the startup error.", reportError);
   }
   const details = element("pre", { id: "boot-error-details", tabIndex: 0, textContent: report });
-  const copyDetails = element("button", { type: "button", textContent: "Copy error details" });
+  const copyDetails = element("button", {
+    type: "button",
+    textContent: bootText("Copy error details", "Hata ayrıntılarını kopyala"),
+  });
   copyDetails.addEventListener("click", () =>
     copyText(
       details,
       () => {
-        copyDetails.textContent = "Copied";
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
-        announce("Copied to clipboard.");
+        copyDetails.textContent = bootText("Copied", "Kopyalandı");
+        announce(bootText("Copied to clipboard.", "Panoya kopyalandı."));
       },
       (hint) => {
         copyDetails.textContent = hint;
-        announce(COPY_BLOCKED);
+        announce(COPY_BLOCKED());
       },
     ),
   );
 
   const issue = new URL(ISSUE_URL);
   issue.searchParams.set("template", "bug_report.yml");
-  issue.searchParams.set("title", "T3 Code failed to start");
+  issue.searchParams.set(
+    "title",
+    bootText("Shazeuscode failed to start", "Shazeuscode başlatılamadı"),
+  );
   issue.searchParams.set("area", "apps/web");
   issue.searchParams.set("version", `${environment.version} (${environment.channel})`);
   issue.searchParams.set("environment", `${environment.surface}, ${environment.platform}`);
@@ -361,32 +399,45 @@ export function showBootError(error: unknown) {
   const nightly = environment.channel === "nightly";
 
   const more = element("details", { open: isRepeatFailure(Date.now()) }, [
-    element("summary", { textContent: "More options if it keeps failing" }),
+    element("summary", {
+      textContent: bootText(
+        "More options if it keeps failing",
+        "Sorun sürerse bakabileceğin seçenekler",
+      ),
+    }),
     ...(bridge
       ? [
           link(
             nightly ? `${DOWNLOAD_URL}?channel=nightly` : DOWNLOAD_URL,
             nightly
-              ? "Download and reinstall the latest nightly build"
-              : "Download and reinstall T3 Code",
+              ? bootText(
+                  "Download and reinstall the latest nightly build",
+                  "Son gecelik sürümü indir ve tekrar kur",
+                )
+              : bootText("Download and reinstall Shazeuscode", "Shazeuscode’u indir ve tekrar kur"),
           ),
         ]
       : []),
     element("div", {}, [
       element("p", {
-        textContent:
-          "Run this on the computer that runs T3 Code. Your agent can check the local logs and help you file a bug report.",
+        textContent: bootText(
+          "Run this on the computer that runs Shazeuscode. Your agent can check the local logs and help you file a bug report.",
+          "Bu komutu Shazeuscode’un çalıştığı bilgisayarda kullan. Ajanın günlükleri inceleyip hata bildirimi hazırlamana yardımcı olabilir.",
+        ),
       }),
       element("div", { id: "boot-error-command" }, [command, copyCommand]),
     ]),
     element("div", {}, [
       details,
       element("p", {
-        textContent: "Details may include local file paths and names. Check before sharing.",
+        textContent: bootText(
+          "Details may include local file paths and names. Check before sharing.",
+          "Ayrıntılarda yerel dosya yolları ve adları bulunabilir. Paylaşmadan önce gözden geçir.",
+        ),
       }),
       element("div", { id: "boot-error-report" }, [
         copyDetails,
-        link(issue.href, "File a bug report on GitHub"),
+        link(issue.href, bootText("File a bug report on GitHub", "GitHub’da hata bildir")),
       ]),
     ]),
   ]);

@@ -23,12 +23,7 @@ export function SkillMarket() {
 
 function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
   const gt = useGT();
-  const appLocale = useLocale();
-  const locale =
-    appLocale.startsWith("tr") ||
-    (appLocale === "en" && window.desktopBridge?.getSystemLocale?.()?.startsWith("tr"))
-      ? "tr"
-      : "en";
+  const locale = useLocale().startsWith("tr") ? "tr" : "en";
   const [catalog, setCatalog] = useState<readonly DesktopSkillMarketEntry[] | "loading" | "failed">(
     emptyCatalog,
   );
@@ -40,8 +35,7 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
   const terms = query.toLocaleLowerCase(locale).trim().split(/\s+/);
   const entries = typeof catalog === "string" ? emptyCatalog : catalog;
   const filtered = entries.filter((item) => {
-    const searchable =
-      `${item.title} ${item.publisherAndCategory} ${item.keywords}`.toLocaleLowerCase(locale);
+    const searchable = `${item.name} ${item.title} ${item.publisher}`.toLocaleLowerCase(locale);
     return terms.every((term) => searchable.includes(term));
   });
   const base =
@@ -49,7 +43,15 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
 
   function refresh() {
     setCatalog("loading");
-    void market.list(locale).then(setCatalog, () => setCatalog("failed"));
+    void market.list(locale).then(
+      (items) =>
+        setCatalog(
+          items.every((item) => typeof item.name === "string" && typeof item.publisher === "string")
+            ? items
+            : "failed",
+        ),
+      () => setCatalog("failed"),
+    );
   }
 
   async function install(slug: string) {
@@ -76,7 +78,7 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
           </DialogTrigger>
         </SidebarMenuItem>
       </SidebarMenu>
-      <DialogPopup className="flex h-[min(44rem,85dvh)] w-full max-w-3xl flex-col overflow-hidden">
+      <DialogPopup className="flex h-[min(44rem,85dvh)] w-full max-w-4xl flex-col overflow-hidden">
         <div className="border-b border-border bg-linear-to-br from-primary/12 to-transparent px-5 pt-5 pb-4 sm:px-7 sm:pt-7">
           <div className="flex items-center gap-3 pr-8">
             <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary">
@@ -150,27 +152,28 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
               <T>No matching skills.</T>
             </p>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="grid grid-flow-dense grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-3 py-4">
               {filtered.slice(0, visible).map((item) => {
                 const key = `${target}:${item.slug}`;
                 const result = results[key];
                 return (
-                  <li key={item.slug} className="flex items-center justify-between gap-3 py-3.5">
-                    <div className="min-w-0">
+                  <li
+                    key={item.slug}
+                    className="group flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
+                  >
+                    <div className="min-w-0 space-y-2">
                       <a
                         href={`${base}/${item.slug}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex max-w-full items-center gap-1 font-medium hover:underline"
+                        className="inline-flex max-w-full items-start gap-1.5 font-medium hover:underline"
                       >
-                        <span className="truncate">{item.title}</span>
+                        <span className="wrap-anywhere">{item.name}</span>
                         <ArrowUpRightIcon className="size-3 shrink-0 text-muted-foreground" />
                       </a>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.publisherAndCategory}
-                      </p>
+                      <SkillPublisher key={item.logo ?? item.publisher} item={item} />
                     </div>
-                    <div className="shrink-0 text-right">
+                    <div className="flex min-h-7 flex-wrap items-center gap-2">
                       {result?.status === "installed" ? (
                         <p role="status" className="text-xs font-medium text-success-foreground">
                           <T>Installed</T>
@@ -191,7 +194,7 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
                         </Button>
                       )}
                       {result?.status === "failed" ? (
-                        <p role="alert" className="mt-1 text-xs text-destructive">
+                        <p role="alert" className="text-xs text-destructive">
                           <T>Installation failed</T>
                         </p>
                       ) : null}
@@ -214,5 +217,40 @@ function SkillMarketDialog({ market }: { market: DesktopSkillMarket }) {
         </div>
       </DialogPopup>
     </Dialog>
+  );
+}
+
+function SkillPublisher({ item }: { readonly item: DesktopSkillMarketEntry }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initials = item.publisher
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+      {item.logo && !imageFailed ? (
+        <img
+          src={item.logo}
+          alt=""
+          width={20}
+          height={20}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
+          className="size-5 shrink-0 rounded-md bg-muted object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+        />
+      ) : (
+        <span
+          className="grid size-5 shrink-0 place-items-center rounded-md bg-muted text-2xs"
+          aria-hidden="true"
+        >
+          {initials}
+        </span>
+      )}
+      <span className="truncate">{item.publisher}</span>
+    </div>
   );
 }

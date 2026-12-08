@@ -429,29 +429,83 @@
         color: var(--boot-foreground);
       }
 
+      @font-face {
+        font-family: "Shazeus Geist";
+        src: url("/fonts/geist-latin.woff2") format("woff2");
+        font-weight: 500 750;
+        font-display: swap;
+      }
+
       #boot-shell-card {
         position: relative;
-        z-index: 1;
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
-        justify-content: center;
-        width: 96px;
-        height: 96px;
+        gap: clamp(14px, 4vw, 30px);
+        padding: 14px 20px;
+        font-family: "Shazeus Geist", system-ui, sans-serif;
+      }
+
+      #boot-shell-mark {
+        display: grid;
+        place-items: center;
+        width: clamp(62px, 14vw, 104px);
+        aspect-ratio: 1;
+        border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+        border-radius: 26%;
+        background: color-mix(in srgb, currentColor 5%, transparent);
       }
 
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
+        width: 86%;
+        height: 86%;
+      }
+
+      html.dark #boot-shell-logo {
+        filter: invert(1);
+      }
+
+      #boot-shell-name {
+        font-size: clamp(23px, 6vw, 53px);
+        font-weight: 650;
+        letter-spacing: -0.065em;
+        line-height: 1.03;
       }
 
       #boot-shell-progress {
         position: absolute;
+        inset-inline: 0;
         top: 100%;
-        width: min(360px, 80vw);
+        margin: 4px 0 0;
         text-align: center;
-        font: 13px system-ui;
+        font:
+          13px system-ui,
+          sans-serif;
         opacity: 0.7;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        #boot-shell-mark {
+          animation: shazeus-mark-enter 490ms cubic-bezier(0.2, 0.72, 0.3, 1) both;
+        }
+
+        #boot-shell-name {
+          animation: shazeus-name-enter 440ms 75ms cubic-bezier(0.2, 0.72, 0.3, 1) both;
+        }
+
+        @keyframes shazeus-mark-enter {
+          from {
+            opacity: 0;
+            transform: translateY(9px) scale(0.9);
+          }
+        }
+
+        @keyframes shazeus-name-enter {
+          from {
+            opacity: 0;
+            transform: translateX(-9px);
+          }
+        }
       }
 
       /* App CSS locks body and #root scrolling once main loads, so the error screen scrolls itself. */
@@ -695,14 +749,23 @@
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="Shazeuscode splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Shazeuscode" />
+        <div id="boot-shell-card">
+          <div id="boot-shell-mark" aria-hidden="true">
+            <img id="boot-shell-logo" src="/shazeus-black.svg" alt="" width="88" height="88" />
+          </div>
+          <div id="boot-shell-name">Shazeuscode</div>
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>
     </div>
     <script>
       const migrationLabel = document.getElementById("boot-shell-progress");
+      let splashLanguage =
+        window.desktopBridge?.getPreferredSystemLanguages?.()?.[0] ?? navigator.language;
+      try {
+        splashLanguage = localStorage.getItem("shazeuscode:ui-language") ?? splashLanguage;
+      } catch {}
+      const splashTurkish = /^tr(?:-|$)/i.test(splashLanguage);
       const readMigrationProgress = window.desktopBridge?.getDatabaseMigrationProgress;
       if (readMigrationProgress && migrationLabel) {
         const updateMigrationProgress = async () => {
@@ -710,7 +773,9 @@
           try {
             const progress = await readMigrationProgress();
             migrationLabel.textContent = progress
-              ? `Upgrading database (${progress.current} of ${progress.total})`
+              ? splashTurkish
+                ? `Veritabanı güncelleniyor (${progress.current}/${progress.total})`
+                : `Upgrading database (${progress.current}/${progress.total})`
               : "";
           } catch {
             migrationLabel.textContent = "";

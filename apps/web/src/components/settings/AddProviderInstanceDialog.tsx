@@ -67,6 +67,10 @@ import { useSecretSources } from "./SecretSourceInput";
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("codex");
+const NVIDIA_PRESET_ID = "nvidia-nim";
+const NVIDIA_NAME = "NVIDIA NIM";
+const NVIDIA_API_KEY = "NVIDIA_API_KEY";
+const OPENCODE_DRIVER_KIND = ProviderDriverKind.make("opencode");
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 const DEFAULT_DRIVER_OPTION = providerClients.definitions[0]!;
 const DRIVER_OPTIONS = providerClients.definitions.filter(
@@ -96,10 +100,12 @@ function ProviderOptionGrid({
   value,
   disabled,
   onValueChange,
+  showNvidiaPreset = false,
   ...labelProps
 }: {
   readonly options: ReadonlyArray<ProviderClientDefinition>;
-  readonly value: ProviderDriverKind;
+  readonly value: string;
+  readonly showNvidiaPreset?: boolean;
   readonly disabled: boolean;
   readonly onValueChange: (value: string) => void;
   readonly "aria-label"?: string;
@@ -113,10 +119,22 @@ function ProviderOptionGrid({
       onValueChange={onValueChange}
       className="grid grid-cols-1 sm:grid-cols-2"
     >
-      {options.map((option) => (
+      {[
+        ...options.map((option) => ({ ...option, value: option.driverKind })),
+        ...(showNvidiaPreset
+          ? [
+              {
+                driverKind: OPENCODE_DRIVER_KIND,
+                value: NVIDIA_PRESET_ID,
+                label: NVIDIA_NAME,
+                badgeLabel: undefined,
+              },
+            ]
+          : []),
+      ].map((option) => (
         <RadioPrimitive.Root
-          key={option.driverKind}
-          value={option.driverKind}
+          key={option.value}
+          value={option.value}
           className="relative flex cursor-pointer items-center gap-3 rounded-lg bg-card px-3 py-3 text-left text-muted-foreground outline-none ring-1 ring-black/5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:bg-primary/8 data-checked:text-foreground data-checked:ring-2 data-checked:ring-inset data-checked:ring-primary data-checked:hover:bg-primary/8 dark:bg-white/3 dark:ring-white/5 dark:hover:bg-white/5 dark:data-checked:bg-primary/15 dark:data-checked:ring-primary dark:data-checked:hover:bg-primary/15"
         >
           <ProviderInstanceIcon
@@ -183,11 +201,14 @@ export function AddProviderInstanceDialog({
     isManagedDriverAllowed(managedPolicy, option.driverKind),
   );
   const acpRegistryAllowed = isManagedDriverAllowed(managedPolicy, ACP_REGISTRY_DRIVER_KIND);
-  const [driver, setDriver] = useState<ProviderDriverKind>(
+  const [identityKey, setSelectedProvider] = useState<string>(
     () =>
       (featuredDriverOptions[0] ?? moreDriverOptions[0])?.driverKind ??
       (acpRegistryAllowed ? ACP_REGISTRY_DRIVER_KIND : DEFAULT_DRIVER_KIND),
   );
+  const isNvidiaPreset = identityKey === NVIDIA_PRESET_ID;
+  const driver = isNvidiaPreset ? OPENCODE_DRIVER_KIND : ProviderDriverKind.make(identityKey);
+  const [nvidiaApiKey, setNvidiaApiKey] = useState("");
   const [identityByDriver, setIdentityByDriver] = useState<Record<string, ProviderIdentityDraft>>(
     {},
   );
@@ -221,17 +242,22 @@ export function AddProviderInstanceDialog({
   const registry = useAcpRegistrySearch(environmentId, showRegistrySearch);
   const isPreparingRegistryAgent = registry.preparingId !== null;
   const defaultIdentity: ProviderIdentityDraft = {
-    label: driverOption.label,
+    label: isNvidiaPreset ? NVIDIA_NAME : driverOption.label,
     accentColor: "",
     instanceIdOverride: null,
   };
-  const { label, accentColor, instanceIdOverride } = identityByDriver[driver] ?? defaultIdentity;
+  const { label, accentColor, instanceIdOverride } =
+    identityByDriver[identityKey] ?? defaultIdentity;
   const instanceId =
     instanceIdOverride ??
     deriveAvailableInstanceId(
       (candidateLabel) => {
-        const fallback = isAcpRegistry ? `${driver}_custom` : driver;
-        if (candidateLabel === driverOption.label) return fallback;
+        const fallback = isNvidiaPreset
+          ? NVIDIA_PRESET_ID
+          : isAcpRegistry
+            ? `${driver}_custom`
+            : driver;
+        if (candidateLabel === defaultIdentity.label) return fallback;
         return deriveInstanceId(driver, candidateLabel) || fallback;
       },
       label,
@@ -261,7 +287,7 @@ export function AddProviderInstanceDialog({
         previewLabel,
         null,
       ] as const)
-    : ([driverOption.label, previewLabel, null] as const);
+    : ([defaultIdentity.label, previewLabel, null] as const);
   const setConfigDraft = (config: Record<string, unknown> | undefined) => {
     setConfigByDriver((existing) => {
       const next = { ...existing };
@@ -274,14 +300,14 @@ export function AddProviderInstanceDialog({
     });
   };
   const selectDriver = (value: string) => {
-    setDriver(ProviderDriverKind.make(value));
+    setSelectedProvider(value);
     setIsManualAcpConfiguration(false);
     setHasAttemptedSubmit(false);
   };
   const setIdentityDraft = (update: Partial<ProviderIdentityDraft>) => {
     setIdentityByDriver((existing) => ({
       ...existing,
-      [driver]: { ...(existing[driver] ?? defaultIdentity), ...update },
+      [identityKey]: { ...(existing[identityKey] ?? defaultIdentity), ...update },
     }));
   };
 
@@ -316,7 +342,7 @@ export function AddProviderInstanceDialog({
   };
 
   const handleAcpPrepared = (agent: AcpRegistrySearchAgent) => {
-    setDriver(ACP_REGISTRY_DRIVER_KIND);
+    setSelectedProvider(ACP_REGISTRY_DRIVER_KIND);
     const nextLabel = agent.name;
     const registryIconUrl = resolveOfficialAcpRegistryIconUrl(agent.icon);
     const nextInstanceId = deriveAvailableInstanceId(
@@ -345,7 +371,7 @@ export function AddProviderInstanceDialog({
   };
 
   const handleManualAcpConfiguration = () => {
-    setDriver(ACP_REGISTRY_DRIVER_KIND);
+    setSelectedProvider(ACP_REGISTRY_DRIVER_KIND);
     setSelectedAcp(null);
     setIsManualAcpConfiguration(true);
     setConfigByDriver((existing) => {
@@ -363,7 +389,7 @@ export function AddProviderInstanceDialog({
   };
 
   const handleLocalAcpConfiguration = () => {
-    setDriver(ACP_REGISTRY_DRIVER_KIND);
+    setSelectedProvider(ACP_REGISTRY_DRIVER_KIND);
     setSelectedAcp(null);
     setIsManualAcpConfiguration(true);
     setConfigByDriver((existing) => ({
@@ -390,8 +416,9 @@ export function AddProviderInstanceDialog({
     setHasAttemptedSubmit(true);
     if (instanceIdError !== null || (isAcpRegistry && acpSelectionError !== null)) return;
 
-    const config =
-      driver === "codex"
+    const config = isNvidiaPreset
+      ? {}
+      : driver === "codex"
         ? { ...configByDriver[driver], setupMode: "existing" }
         : (configByDriver[driver] ?? {});
     const hasConfig = Object.keys(config).length > 0;
@@ -403,7 +430,11 @@ export function AddProviderInstanceDialog({
       ...(label.trim().length > 0 ? { displayName: label.trim() } : {}),
       ...(normalizedAccentColor ? { accentColor: normalizedAccentColor } : {}),
       ...(hasConfig ? { config } : {}),
-      ...(isLocalAcp && localEnvironment.length > 0 ? { environment: localEnvironment } : {}),
+      ...(isNvidiaPreset && nvidiaApiKey.trim()
+        ? { environment: [{ name: NVIDIA_API_KEY, value: nvidiaApiKey.trim(), sensitive: true }] }
+        : isLocalAcp && localEnvironment.length > 0
+          ? { environment: localEnvironment }
+          : {}),
     };
     const brandedId = ProviderInstanceId.make(instanceId);
     setIsSaving(true);
@@ -425,6 +456,7 @@ export function AddProviderInstanceDialog({
       });
       return;
     }
+    if (isNvidiaPreset) setNvidiaApiKey("");
     onCreated?.(brandedId, driver);
     if (signIn || (isAcpRegistry && !isLocalAcp)) {
       setCreatedInstanceId(brandedId);
@@ -435,7 +467,7 @@ export function AddProviderInstanceDialog({
     toastManager.add({
       type: "success",
       title: gt`Provider instance added`,
-      description: gt`${{ provider: driverOption.label }} instance '${{ instanceId }}' was added.`,
+      description: gt`${{ provider: defaultIdentity.label }} instance '${{ instanceId }}' was added.`,
     });
     onOpenChange(false);
   };
@@ -506,12 +538,15 @@ export function AddProviderInstanceDialog({
                 </div>
                 <ProviderOptionGrid
                   options={featuredDriverOptions}
-                  value={driver}
+                  showNvidiaPreset={isManagedDriverAllowed(managedPolicy, OPENCODE_DRIVER_KIND)}
+                  value={identityKey}
                   disabled={isPreparingRegistryAgent}
                   onValueChange={selectDriver}
                   aria-labelledby="add-instance-driver-label"
                 />
-                <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                {!isNvidiaPreset ? (
+                  <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                ) : null}
                 {offerChatGptAccount &&
                 driver === "codex" &&
                 !driverLocks?.configKeys.has("setupMode") ? (
@@ -542,7 +577,7 @@ export function AddProviderInstanceDialog({
                     <div className="space-y-4 pt-4">
                       <ProviderOptionGrid
                         options={moreDriverOptions}
-                        value={driver}
+                        value={identityKey}
                         disabled={isPreparingRegistryAgent}
                         onValueChange={selectDriver}
                         aria-label={gt`More providers`}
@@ -743,7 +778,34 @@ export function AddProviderInstanceDialog({
                 />
               </SettingsGroup>
 
-              {!isAcpRegistry && driverSettingsFields.length > 0 ? (
+              {isNvidiaPreset && wizardStep === 2 ? (
+                <SettingsGroup variant="plain">
+                  <SettingsRow
+                    title={
+                      <label htmlFor="add-nvidia-api-key">
+                        <T>NVIDIA API key</T>
+                      </label>
+                    }
+                    description={
+                      <T>
+                        NVIDIA NIM uses the local OpenCode runtime. Leave this blank if OpenCode
+                        already has an NVIDIA key.
+                      </T>
+                    }
+                    control={
+                      <Input
+                        id="add-nvidia-api-key"
+                        type="password"
+                        size="sm"
+                        autoComplete="off"
+                        className="w-full @min-[32rem]/settings-row:w-56"
+                        value={nvidiaApiKey}
+                        onChange={(event) => setNvidiaApiKey(event.target.value)}
+                      />
+                    }
+                  />
+                </SettingsGroup>
+              ) : !isAcpRegistry && driverSettingsFields.length > 0 ? (
                 <SettingsGroup variant="plain" className={cn(wizardStep !== 2 && "hidden")}>
                   <ProviderSettingsForm
                     definition={driverOption}

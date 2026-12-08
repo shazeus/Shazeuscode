@@ -16,8 +16,8 @@ import {
   MIN_PANEL_ANIMATION_DURATION_MS,
 } from "@t3tools/contracts/settings";
 import {
+  resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
-  type SidebarStageBackdropVariant,
   useEnvironmentStageLabel,
 } from "../SidebarStageBackdrop";
 import { useCustomThemes } from "../../hooks/useCustomThemes";
@@ -41,40 +41,19 @@ import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
-  artwork: msg("Artwork"),
+  artwork: msg("None"),
   "nightly-artwork": msg("Nightly artwork"),
   "dev-artwork": msg("Dev artwork"),
   pill: msg("Version pill"),
   none: msg("None"),
 };
 
-// The default "artwork" follows the running channel, so it is labeled as that channel's art,
-// or as "None" on Latest. The other channel's art is offered as a fixed choice.
-function environmentIdentificationOptions(
-  stageVariant: SidebarStageBackdropVariant | null,
-): ReadonlyArray<readonly [EnvironmentIdentificationMode, string]> {
-  if (stageVariant === "dev") {
-    return [
-      ["artwork", msg("Dev artwork")],
-      ["nightly-artwork", msg("Nightly artwork")],
-      ["pill", msg("Version pill")],
-      ["none", msg("None")],
-    ];
-  }
-  if (stageVariant === "nightly") {
-    return [
-      ["artwork", msg("Nightly artwork")],
-      ["dev-artwork", msg("Dev artwork")],
-      ["pill", msg("Version pill")],
-      ["none", msg("None")],
-    ];
-  }
-  return [
-    ["artwork", msg("None")],
-    ["nightly-artwork", msg("Nightly artwork")],
-    ["dev-artwork", msg("Dev artwork")],
-  ];
-}
+const environmentIdentificationOptionList = [
+  ["none", ENVIRONMENT_IDENTIFICATION_LABELS.none],
+  ["pill", ENVIRONMENT_IDENTIFICATION_LABELS.pill],
+  ["dev-artwork", ENVIRONMENT_IDENTIFICATION_LABELS["dev-artwork"]],
+  ["nightly-artwork", ENVIRONMENT_IDENTIFICATION_LABELS["nightly-artwork"]],
+] as const satisfies ReadonlyArray<readonly [EnvironmentIdentificationMode, string]>;
 
 const CHAT_WIDTH_LABELS: Record<ChatWidth, string | Msg> = {
   comfortable: msg("Comfortable"),
@@ -111,27 +90,24 @@ export function AppearanceSettingsPanel() {
   const [isImportThemeOpen, setIsImportThemeOpen] = useState(false);
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const environmentStageLabel = useEnvironmentStageLabel();
-  const environmentStageVariant = resolveSidebarStageBackdropVariant(environmentStageLabel);
-  const environmentIdentificationOptionList =
-    environmentIdentificationOptions(environmentStageVariant);
+  const hasStageLabel =
+    resolveEnvironmentIdentificationPillLabel(useEnvironmentStageLabel()) !== null;
+  const environmentIdentificationSetting =
+    settings.environmentIdentificationMode === "artwork"
+      ? "none"
+      : settings.environmentIdentificationMode;
   const environmentIdentificationLabel = m(
-    environmentIdentificationOptionList.find(
-      ([value]) => value === settings.environmentIdentificationMode,
-    )?.[1] ?? ENVIRONMENT_IDENTIFICATION_LABELS[settings.environmentIdentificationMode],
+    ENVIRONMENT_IDENTIFICATION_LABELS[environmentIdentificationSetting],
   );
   const effectiveEnvironmentIdentificationMode = useEnvironmentIdentificationMode();
   const themeHidesEnvironmentArtwork =
     effectiveEnvironmentIdentificationMode === "pill" &&
-    resolveSidebarStageBackdropVariant(
-      environmentStageLabel,
-      settings.environmentIdentificationMode,
-    ) !== null;
+    resolveSidebarStageBackdropVariant(settings.environmentIdentificationMode) !== null;
   const environmentIdentificationDescription = themeHidesEnvironmentArtwork
-    ? environmentStageVariant
+    ? hasStageLabel
       ? gt`Only built-in themes show artwork, so this theme shows the version pill.`
       : gt`Only built-in themes show artwork.`
-    : environmentStageVariant
+    : hasStageLabel
       ? gt`Choose how Dev and Nightly environments are identified.`
       : gt`Show Dev or Nightly artwork in the sidebar header.`;
   const glassOpacityRatio =
@@ -466,7 +442,7 @@ export function AppearanceSettingsPanel() {
             {...searchableSetting("environment-identification")}
             description={environmentIdentificationDescription}
             resetAction={
-              settings.environmentIdentificationMode !== DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE ? (
+              environmentIdentificationSetting !== DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE ? (
                 <SettingResetButton
                   ariaLabel={gt`Reset environment identification to default`}
                   onClick={() =>
@@ -479,7 +455,7 @@ export function AppearanceSettingsPanel() {
             }
             control={
               <Select
-                value={settings.environmentIdentificationMode}
+                value={environmentIdentificationSetting}
                 onValueChange={(value) => {
                   const option = environmentIdentificationOptionList.find(
                     ([optionValue]) => optionValue === value,

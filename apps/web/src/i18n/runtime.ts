@@ -33,6 +33,11 @@ function applyLanguageSetting(): void {
     navigator.languages,
     window.desktopBridge?.getPreferredSystemLanguages(),
   );
+  try {
+    localStorage.setItem("shazeuscode:ui-language", requestedLocale.catalogLocale);
+  } catch {
+    // The splash screen can fall back to the browser or OS language.
+  }
   void whenLocaleReady();
 }
 

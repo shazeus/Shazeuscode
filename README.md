@@ -15,6 +15,12 @@ Open **Skill Market** in the desktop sidebar to search [Shazeus's published skil
 
 An installation copies the package files and preserves existing skills at the same path.
 
+## Language and providers
+
+Choose Turkish in **Settings → General → Language**. The desktop menu uses the same language setting.
+
+To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and enter your NVIDIA API key. This preset runs through the local OpenCode CLI and stores the key as a sensitive provider environment variable.
+
 ## Run from source
 
 Use Node.js 26.14.0 and pnpm 12.26.0. On macOS you can run `./start-dev.command` from this folder. It picks up the local toolchain when present and installs the workspace dependencies on first run.

@@ -4,11 +4,12 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
 import { Uint8ArrayReader, ZipReader } from "@zip.js/zip.js";
-import type {
+import {
   DesktopSkillMarketEntry,
-  DesktopSkillMarketResult,
-  DesktopSkillTarget,
+  type DesktopSkillMarketResult,
+  type DesktopSkillTarget,
 } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 
 const site = "https://www.shazeus.com";
 const slugPattern = /^[a-z0-9]+(?:-+[a-z0-9]+)*$/;
@@ -48,37 +49,32 @@ async function readBytes(response: Response, limit: number): Promise<Uint8Array<
   return data;
 }
 
+const decodeCatalog = Schema.decodeUnknownSync(
+  Schema.Struct({ items: Schema.Array(DesktopSkillMarketEntry) }),
+);
+
+function publisherLogo(logo: string | null): string | null {
+  if (!logo) return null;
+  const url = URL.parse(logo, site);
+  if (!url || url.protocol !== "https:" || url.username || url.password) return null;
+  const localImage =
+    url.origin === site && /^\/(?:publishers|brands|api\/media)\//.test(url.pathname);
+  const githubAvatar = url.origin === "https://avatars.githubusercontent.com";
+  return localImage || githubAvatar ? url.href : null;
+}
+
 export async function listSkills(locale: "en" | "tr"): Promise<DesktopSkillMarketEntry[]> {
   // @effect-diagnostics-next-line globalFetch:off - Process a size-limited Web stream shared by the catalog and the ZIP downloader.
-  const response = await fetch(`${site}/api/search?locale=${locale}`, {
+  const response = await fetch(`${site}/api/skills?locale=${locale}`, {
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
   });
-  const data: unknown = JSON.parse(
-    new TextDecoder().decode(await readBytes(response, 2 * 1024 * 1024)),
+  const { items } = decodeCatalog(
+    JSON.parse(new TextDecoder().decode(await readBytes(response, 2 * 1024 * 1024))),
   );
-  if (!Array.isArray(data)) throw new Error("The Shazeus catalog is unavailable.");
-
-  const skills: DesktopSkillMarketEntry[] = [];
-  for (const item of data) {
-    if (
-      typeof item?.id !== "string" ||
-      !item.id.startsWith("skill:") ||
-      typeof item.title !== "string" ||
-      typeof item.summary !== "string" ||
-      typeof item.keywords !== "string"
-    )
-      continue;
-    const slug = item.id.slice("skill:".length);
-    if (!isSkillSlug(slug)) continue;
-    skills.push({
-      slug,
-      title: item.title,
-      publisherAndCategory: item.summary,
-      keywords: item.keywords,
-    });
-  }
-  return skills;
+  return items
+    .filter(({ slug }) => isSkillSlug(slug))
+    .map((item) => ({ ...item, logo: publisherLogo(item.logo) }));
 }
 
 function isSafeSegment(segment: string): boolean {

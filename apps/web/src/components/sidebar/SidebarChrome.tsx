@@ -54,10 +54,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const gt = useGT();
-  const backdropVariant = resolveSidebarStageBackdropVariant(
-    stageLabel,
-    environmentIdentificationMode,
-  );
+  const backdropVariant = resolveSidebarStageBackdropVariant(environmentIdentificationMode);
   const pillLabel =
     environmentIdentificationMode === "pill"
       ? resolveEnvironmentIdentificationPillLabel(stageLabel)
@@ -82,7 +79,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         <div className="flex shrink-0 items-center gap-1">
           <SidebarBrand onBackdrop={backdropVariant !== null} />
           {isElectron ? (
-            <div className="hidden items-center md:flex">
+            <div className="ml-1 hidden items-center border-l border-border/60 pl-1 md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
               <HistoryNavigationButton direction="forward" onBackdrop={backdropVariant !== null} />
             </div>
@@ -189,8 +186,14 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 shrink-0 items-center gap-1.5 text-sm font-semibold tracking-tight">
-      <img src="/shazeus-mark.svg" alt="" className="size-5 rounded bg-primary p-0.5" />
+    <span className="inline-flex min-w-0 shrink-0 items-center gap-1.5 font-brand text-sm font-semibold tracking-tight">
+      <img
+        src="/shazeus-black.svg"
+        alt=""
+        width={20}
+        height={20}
+        className={cn("size-5 shrink-0 dark:invert", onBackdrop && "invert")}
+      />
       <span className={cn("truncate", onBackdrop ? "text-white" : "text-foreground")}>
         {APP_BASE_NAME}
       </span>
