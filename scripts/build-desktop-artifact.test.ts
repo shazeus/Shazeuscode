@@ -787,23 +787,42 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("rejects a Windows payload that regresses above the file-count budget", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
-        const error = yield* validateWindowsPackagedPayload({
-          stageDistDir: fixture.stageDistDir,
-          appExecutableName: fixture.appExecutableName,
-          targetArch: "x64",
-          appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
-          fileLimit: 2,
-        }).pipe(Effect.flip);
+  it.effect(
+    "accepts the measured Windows payload size and rejects growth past the default budget",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
+          const validate = () =>
+            validateWindowsPackagedPayload({
+              stageDistDir: fixture.stageDistDir,
+              appExecutableName: fixture.appExecutableName,
+              targetArch: "x64",
+              appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
+            });
+          const baseline = yield* validate();
+          const nativeDir = path.join(fixture.packagedAppDir, "resources", "app.asar.unpacked");
+          yield* fs.makeDirectory(nativeDir);
+          const addFiles = (from: number, to: number) =>
+            Effect.forEach(
+              Array.from({ length: to - from }, (_, index) => from + index),
+              (index) => fs.writeFileString(path.join(nativeDir, `fixture-${index}.dll`), "native"),
+              { discard: true, concurrency: 8 },
+            );
 
-        assert.instanceOf(error, WindowsPackagedPayloadValidationError);
-        assert.equal(error.reason, "file-limit-exceeded");
-        assert.isAbove(error.fileCount ?? 0, 2);
-      }),
-    ),
+          yield* addFiles(baseline.fileCount, 142);
+          assert.equal((yield* validate()).fileCount, 142);
+          yield* addFiles(142, WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT + 1);
+          const error = yield* validate().pipe(Effect.flip);
+
+          assert.instanceOf(error, WindowsPackagedPayloadValidationError);
+          assert.equal(error.reason, "file-limit-exceeded");
+          assert.equal(error.fileCount, WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT + 1);
+          assert.equal(error.fileLimit, WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT);
+        }),
+      ).pipe(Effect.provideService(HostProcess.Platform, "linux")),
   );
 
   it.effect("rejects a sidecar whose extracted server bundle cannot resolve", () =>
