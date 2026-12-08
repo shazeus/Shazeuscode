@@ -1,0 +1,404 @@
+name: Shazeuscode Desktop Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: shazeus-desktop-release
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.repository == 'shazeus/Shazeuscode' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/desktop/package.json
+          sparse-checkout-cone-mode: false
+      - name: Resolve run version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A rerun has the same run number and checks out the same version manifest.
+          version=$(node -e '
+            const base = require("./apps/desktop/package.json").version;
+            const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.exec(base);
+            if (!match) throw new Error("Desktop package version must be stable semver.");
+            console.log([match[1], match[2], BigInt(match[3]) + BigInt(process.env.GITHUB_RUN_NUMBER)].join("."));
+          ')
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[]' > "$RUNNER_TEMP/shazeus-releases.jsonl"
+          existing=$(jq -c --arg tag "$tag" 'select(.tag_name == $tag)' "$RUNNER_TEMP/shazeus-releases.jsonl")
+          if [[ -n "$existing" ]]; then
+            if [[ $(jq -r .draft <<< "$existing") == true ]]; then
+              echo "::error::$tag is already a draft. Review its assets before proceeding."
+              exit 1
+            fi
+            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+            if [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+              echo "::error::$tag already publishes a different commit."
+              exit 1
+            fi
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest=$(jq -r 'select(.draft == false and .prerelease == false) | .tag_name | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))' "$RUNNER_TEMP/shazeus-releases.jsonl" | sort -V | tail -1)
+          if [[ -n "$latest" && $(printf '%s\n%s\n' "$tag" "$latest" | sort -V | tail -1) != "$tag" ]]; then
+            echo "::error::$tag would move the stable channel backwards from $latest."
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    name: Package ${{ matrix.platform }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: mac
+            target: dmg
+            arch: arm64
+            runner: macos-26
+            rust-target: aarch64-apple-darwin
+          - platform: mac
+            target: dmg
+            arch: x64
+            runner: macos-26-intel
+            rust-target: x86_64-apple-darwin
+          - platform: win
+            target: nsis
+            arch: x64
+            runner: windows-2025
+            rust-target: x86_64-pc-windows-msvc
+    env:
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+      PLATFORM: ${{ matrix.platform }}
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+      T3CODE_DESKTOP_UPDATE_REPOSITORY: shazeus/Shazeuscode
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - name: Verify checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust-target }}
+      - name: Package this commit
+        shell: bash
+        env:
+          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.CSC_KEY_PASSWORD || '' }}
+          APPLE_API_KEY: ${{ matrix.platform == 'mac' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_KEY_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.platform == 'mac' && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_TEAM_ID: ${{ matrix.platform == 'mac' && vars.APPLE_TEAM_ID || '' }}
+          MACOS_PROVISIONING_PROFILE: ${{ matrix.platform == 'mac' && secrets.MACOS_PROVISIONING_PROFILE || '' }}
+          T3CODE_CLERK_PASSKEY_RP_DOMAINS: ${{ matrix.platform == 'mac' && vars.CLERK_PASSKEY_RP_DOMAINS || '' }}
+          AZURE_TENANT_ID: ${{ matrix.platform == 'win' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ matrix.platform == 'win' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ matrix.platform == 'win' && secrets.AZURE_CLIENT_SECRET || '' }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ matrix.platform == 'win' && secrets.AZURE_TRUSTED_SIGNING_ENDPOINT || '' }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: ${{ matrix.platform == 'win' && secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME || '' }}
+          AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME: ${{ matrix.platform == 'win' && secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME || '' }}
+          AZURE_TRUSTED_SIGNING_PUBLISHER_NAME: ${{ matrix.platform == 'win' && secrets.AZURE_TRUSTED_SIGNING_PUBLISHER_NAME || '' }}
+        run: |
+          set -euo pipefail
+          args=(--platform "$PLATFORM" --target "$TARGET" --arch "$ARCH" --build-version "$RELEASE_VERSION")
+          signed=false
+          has_all() {
+            for value in "$@"; do
+              [[ -n "$value" ]] || return 1
+            done
+          }
+
+          if [[ "$PLATFORM" == mac ]]; then
+            if has_all "$CSC_LINK" "$CSC_KEY_PASSWORD" "$APPLE_API_KEY" "$APPLE_API_KEY_ID" "$APPLE_API_ISSUER"; then
+              umask 077
+              key_path="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+              printf '%s' "$APPLE_API_KEY" > "$key_path"
+              export APPLE_API_KEY="$key_path"
+              if [[ -n "$T3CODE_CLERK_PASSKEY_RP_DOMAINS" ]]; then
+                has_all "$APPLE_TEAM_ID" "$MACOS_PROVISIONING_PROFILE"
+                profile_path="$RUNNER_TEMP/shazeus-desktop.provisionprofile"
+                printf '%s' "$MACOS_PROVISIONING_PROFILE" | base64 -D > "$profile_path"
+                security cms -D -i "$profile_path" >/dev/null
+                export T3CODE_APPLE_TEAM_ID="$APPLE_TEAM_ID"
+                export T3CODE_MACOS_PROVISIONING_PROFILE="$profile_path"
+              fi
+              signed=true
+            fi
+          elif has_all "$AZURE_TENANT_ID" "$AZURE_CLIENT_ID" "$AZURE_CLIENT_SECRET" \
+            "$AZURE_TRUSTED_SIGNING_ENDPOINT" "$AZURE_TRUSTED_SIGNING_ACCOUNT_NAME" \
+            "$AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME" "$AZURE_TRUSTED_SIGNING_PUBLISHER_NAME"; then
+            signed=true
+          fi
+
+          if [[ "$signed" == true ]]; then
+            args+=(--signed)
+          fi
+          # Windows uses the native server. No WSL server archive is staged.
+          if [[ "$PLATFORM" == win ]]; then
+            args+=(--keep-stage)
+          fi
+          vp run dist:desktop:artifact "${args[@]}"
+          mkdir -p release-publish
+          printf '%s\n' "$GITHUB_SHA" > release-publish/source-sha
+          printf '%s\n' "$signed" > release-publish/signed
+
+      - name: Collect and verify macOS packages
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="Shazeuscode-$RELEASE_VERSION-$ARCH"
+          dmg="release/$prefix.dmg"
+          [[ -s "$dmg" ]]
+          mount="$RUNNER_TEMP/shazeus-dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount" >/dev/null' EXIT
+          bundles=("$mount"/*.app)
+          [[ "${#bundles[@]}" == 1 && -d "${bundles[0]}" ]]
+          app="${bundles[0]}"
+          [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist") == "$RELEASE_VERSION" ]]
+          [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist") == com.shazeus.shazeuscode ]]
+          [[ -s "$app/Contents/Resources/app.asar" ]]
+          cp "$dmg" release-publish/
+
+          if [[ $(cat release-publish/signed) != true ]]; then
+            [[ ! -e "$app/Contents/Resources/app-update.yml" ]]
+            exit 0
+          fi
+
+          zip="release/$prefix.zip"
+          [[ -s "$zip" && -s "$zip.blockmap" && -s "$dmg.blockmap" && -s release/latest-mac.yml ]]
+          mkdir -p "$RUNNER_TEMP/shazeus-update-zip"
+          ditto -x -k "$zip" "$RUNNER_TEMP/shazeus-update-zip"
+          zipped=("$RUNNER_TEMP/shazeus-update-zip"/*.app)
+          [[ "${#zipped[@]}" == 1 && -d "${zipped[0]}" ]]
+          for bundle in "$app" "${zipped[0]}"; do
+            [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Contents/Info.plist") == "$RELEASE_VERSION" ]]
+            codesign --verify --deep --strict "$bundle"
+            xcrun stapler validate "$bundle"
+            feed="$bundle/Contents/Resources/app-update.yml"
+            grep -Eq '^provider: github$' "$feed"
+            grep -Eq '^owner: shazeus$' "$feed"
+            grep -Eq '^repo: Shazeuscode$' "$feed"
+          done
+          team=$(codesign -dv --verbose=4 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+          zip_team=$(codesign -dv --verbose=4 "${zipped[0]}" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+          [[ "$team" =~ ^[A-Z0-9]{10}$ && "$team" == "$zip_team" ]]
+          printf '%s\n' "$team" > release-publish/apple-team
+          cp "$zip" "$zip.blockmap" "$dmg.blockmap" release/latest-mac.yml release-publish/
+
+      - name: Collect and verify Windows packages
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $temp = node -p 'require("node:os").tmpdir()'
+          $stages = @(Get-ChildItem -LiteralPath $temp -Directory -Filter "t3code-desktop-win-stage-*")
+          if ($stages.Count -ne 1) {
+            throw "Expected one staged Windows package."
+          }
+          $unpacked = Join-Path $stages[0].FullName "app/dist/win-unpacked/resources"
+          $feed = Get-Content -LiteralPath (Join-Path $unpacked "app-update.yml")
+          foreach ($line in @("provider: github", "owner: shazeus", "repo: Shazeuscode")) {
+            if ($feed -cnotcontains $line) {
+              throw "The Windows package has an unexpected GitHub update feed."
+            }
+          }
+          $installer = "release/Shazeuscode-$env:RELEASE_VERSION-x64.exe"
+          foreach ($asset in @($installer, "$installer.blockmap", "release/latest.yml")) {
+            if (!(Test-Path -LiteralPath $asset -PathType Leaf) -or (Get-Item -LiteralPath $asset).Length -eq 0) {
+              throw "Missing Windows release asset: $asset"
+            }
+            Copy-Item -LiteralPath $asset -Destination release-publish
+          }
+          if ((Get-Content release-publish/signed) -eq "true") {
+            $signature = Get-AuthenticodeSignature -LiteralPath $installer
+            if ($signature.Status -ne "Valid") {
+              throw "The Windows installer Authenticode signature is not valid."
+            }
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          path: release-publish/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [plan, package]
+    if: needs.plan.outputs.publish == 'true' && needs.package.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/scripts...
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: release-input
+
+      - name: Verify and assemble assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p release-assets
+          node --input-type=module <<'JS'
+          import { strict as assert } from "node:assert";
+          import { createHash } from "node:crypto";
+          import { createReadStream, promises as fs } from "node:fs";
+          import { join } from "node:path";
+          import { parsePlatformUpdateManifest, mergePlatformUpdateManifests, serializePlatformUpdateManifest } from "./scripts/merge-update-manifests.ts";
+
+          const { RELEASE_VERSION: version, GITHUB_SHA: commit } = process.env;
+          const root = "release-input";
+          const output = "release-assets";
+          const direct = (name) => assert.match(name, /^[a-zA-Z0-9._-]+$/);
+          const read = (dir, name) => fs.readFile(join(dir, name), "utf8");
+          const copy = async (dir, name) => {
+            direct(name);
+            const file = join(dir, name);
+            assert.ok((await fs.stat(file)).size > 0, name);
+            await fs.copyFile(file, join(output, name), 1);
+          };
+          async function validateManifest(dir, platform, manifestFile, primaryFile) {
+            const manifest = parsePlatformUpdateManifest(platform, await read(dir, manifestFile), join(dir, manifestFile));
+            assert.equal(manifest.version, version);
+            assert.equal(manifest.files[0]?.url, primaryFile);
+            for (const file of manifest.files) {
+              direct(file.url);
+              const path = join(dir, file.url);
+              assert.equal((await fs.stat(path)).size, file.size);
+              const hash = createHash("sha512");
+              for await (const bytes of createReadStream(path)) hash.update(bytes);
+              assert.equal(hash.digest("base64"), file.sha512, file.url);
+            }
+            return manifest;
+          }
+          const macArm = join(root, "desktop-mac-arm64");
+          const macIntel = join(root, "desktop-mac-x64");
+          const win = join(root, "desktop-win-x64");
+          for (const dir of [macArm, macIntel, win]) assert.equal((await read(dir, "source-sha")).trim(), commit);
+          const macSigned = (await read(macArm, "signed")).trim();
+          assert.match(macSigned, /^(true|false)$/);
+          assert.equal((await read(macIntel, "signed")).trim(), macSigned);
+
+          const windows = `Shazeuscode-${version}-x64.exe`;
+          await validateManifest(win, "win", "latest.yml", windows);
+          for (const asset of [windows, `${windows}.blockmap`, "latest.yml"]) await copy(win, asset);
+          await copy(macArm, `Shazeuscode-${version}-arm64.dmg`);
+          await copy(macIntel, `Shazeuscode-${version}-x64.dmg`);
+
+          if (macSigned === "true") {
+            const team = (await read(macArm, "apple-team")).trim();
+            assert.match(team, /^[A-Z0-9]{10}$/);
+            assert.equal((await read(macIntel, "apple-team")).trim(), team);
+            const macZip = (arch) => `Shazeuscode-${version}-${arch}.zip`;
+            const arm = await validateManifest(macArm, "mac", "latest-mac.yml", macZip("arm64"));
+            const intel = await validateManifest(macIntel, "mac", "latest-mac.yml", macZip("x64"));
+            await copy(macArm, macZip("arm64"));
+            await copy(macIntel, macZip("x64"));
+            for (const dir of [macArm, macIntel]) {
+              for (const asset of await fs.readdir(dir)) {
+                if (asset.endsWith(".blockmap")) await copy(dir, asset);
+              }
+            }
+            const merged = mergePlatformUpdateManifests("mac", arm, intel);
+            const manifest = serializePlatformUpdateManifest("mac", merged);
+            const primary = merged.files[0];
+            await fs.writeFile(
+              join(output, "latest-mac.yml"),
+              manifest + `path: ${primary.url}\nsha512: ${primary.sha512}\n`,
+              { flag: "wx" },
+            );
+          }
+
+          const winSigned = (await read(win, "signed")).trim();
+          assert.match(winSigned, /^(true|false)$/);
+          const notes = [
+            `Source commit: ${commit}`,
+            "",
+            macSigned === "true"
+              ? "macOS includes signed and notarized installers and in-app updates for Apple Silicon and Intel."
+              : "macOS DMGs are unsigned and require manual installation. This release does not include macOS in-app updates.",
+            winSigned === "true"
+              ? "Windows x64 includes a signed NSIS installer and in-app updates."
+              : "Windows x64 includes an unsigned NSIS installer and in-app updates. Windows may show a publisher warning.",
+            "",
+            "This Windows build includes the native server. It does not bundle the optional WSL runtime.",
+          ];
+          await fs.writeFile("shazeus-release-notes.md", notes.join("\n") + "\n");
+          JS
+
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Recheck just before creating the draft, which is invisible to the updater.
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[]' | jq -c --arg tag "$RELEASE_TAG" 'select(.tag_name == $tag)')
+          if [[ -n "$existing" ]]; then
+            echo "::error::$RELEASE_TAG already exists. Existing releases are not changed."
+            exit 1
+          fi
+          tag_ref=$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG")
+          if [[ -n "$tag_ref" ]]; then
+            echo "::error::$RELEASE_TAG already exists as a tag."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --draft --target "$GITHUB_SHA" --title "Shazeuscode $RELEASE_TAG" --notes-file shazeus-release-notes.md
+          gh release edit "$RELEASE_TAG" --draft=false --latest

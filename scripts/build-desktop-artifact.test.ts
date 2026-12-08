@@ -27,6 +27,7 @@ import {
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
   resolveMacPasskeySigningConfiguration,
+  resolveOptionalMacPasskeySigningConfiguration,
   resolveMergedStageDependencies,
   stageWslRuntimeArchive,
   validateLinuxPackagedPayload,
@@ -313,54 +314,76 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       }),
   );
 
-  it.effect("omits update feeds for pull request preview builds", () =>
-    Effect.gen(function* () {
-      const preview = yield* createBuildConfig(
-        "mac",
-        "dmg",
-        "0.0.33-pr.8182.1",
-        false,
-        false,
-        undefined,
-        undefined,
-      );
-      const release = yield* createBuildConfig(
-        "mac",
-        "dmg",
-        "0.0.33",
-        false,
-        false,
-        undefined,
-        undefined,
-      );
+  it.effect(
+    "publishes stable feeds for signed macOS and NSIS but not unsigned Mac or previews",
+    () =>
+      Effect.gen(function* () {
+        const preview = yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "0.0.33-pr.8182.1",
+          false,
+          false,
+          undefined,
+          undefined,
+        );
+        const release = yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "0.0.33",
+          true,
+          false,
+          undefined,
+          undefined,
+        );
 
-      const previewChannel = yield* createBuildConfig(
-        "mac",
-        "dmg",
-        "0.0.41-preview.20260912.1589",
-        false,
-        false,
-        undefined,
-        undefined,
-      );
+        const previewChannel = yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "0.0.41-preview.20260912.1589",
+          false,
+          false,
+          undefined,
+          undefined,
+        );
+        const unsignedMac = yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "0.0.33",
+          false,
+          false,
+          undefined,
+          undefined,
+        );
+        const windows = yield* createBuildConfig(
+          "win",
+          "nsis",
+          "0.0.33",
+          false,
+          false,
+          undefined,
+          undefined,
+        );
 
-      assert.isNull(preview.publish);
-      assert.isNull(previewChannel.publish);
-      assert.deepStrictEqual(release.publish, [
-        {
-          provider: "github",
-          owner: "pingdotgg",
-          repo: "t3code",
-          releaseType: "release",
-        },
-      ]);
-    }).pipe(
-      Effect.provide(
-        ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+        assert.isNull(preview.publish);
+        assert.isNull(previewChannel.publish);
+        assert.isNull(unsignedMac.publish);
+        assert.deepStrictEqual(release.publish, [
+          {
+            provider: "github",
+            owner: "shazeus",
+            repo: "Shazeuscode",
+            releaseType: "release",
+          },
+        ]);
+        assert.deepStrictEqual(windows.publish, release.publish);
+      }).pipe(
+        Effect.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "shazeus/Shazeuscode" } }),
+          ),
         ),
       ),
-    ),
   );
 
   it.effect("packages every platform with Node inspector flags off and run-as-Node left on", () =>
@@ -887,8 +910,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
+  it("lets a local-only desktop build be signed without passkey entitlements", () => {
+    assert.isUndefined(
+      resolveOptionalMacPasskeySigningConfiguration({ T3CODE_APPLE_TEAM_ID: "ABC1234567" }),
+    );
+  });
+
   it("derives macOS passkey signing configuration from the Clerk publishable key", () => {
-    const configuration = resolveMacPasskeySigningConfiguration({
+    const configuration = resolveOptionalMacPasskeySigningConfiguration({
       T3CODE_APPLE_TEAM_ID: "abc1234567",
       T3CODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
       T3CODE_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,

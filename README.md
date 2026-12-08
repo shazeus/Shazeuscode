@@ -4,6 +4,12 @@ Shazeuscode is a desktop workspace for coding agents, built by [Shazeus](https:/
 
 Shazeuscode is an independent project based on the MIT-licensed [T3 Code](https://github.com/pingdotgg/t3code) source at [`f1217dbc`](https://github.com/pingdotgg/t3code/commit/f1217dbc0511470b11f35fe09ec06789868e1ba9). T3 Code was created by T3 Tools, Inc. Shazeuscode is unaffiliated with T3 Tools, Inc. See [LICENSE](LICENSE) for the original license and copyright notice.
 
+## Install and update
+
+Download the Apple Silicon (`arm64.dmg`), Intel Mac (`x64.dmg`), or Windows x64 (`.exe`) installer for your machine. [Shazeuscode releases](https://github.com/shazeus/Shazeuscode/releases)
+
+On an update-enabled build, open **Settings → About → Version** to check for updates at any time. The app checks for stable updates in the background and downloads them automatically. You choose when to restart and install. If your current build has no update channel, install the latest package from GitHub once. Check the release notes for macOS signing and automatic update availability. A Mac with an unsigned build needs a manual installation of the first Developer ID-signed release to join the update channel.
+
 ## Skill Market
 
 Open **Skill Market** in the desktop sidebar to search [Shazeus's published skills](https://www.shazeus.com/en/skills) and filter by category or publisher. Choose Codex or Claude Code to see the skills detected in that provider’s local directory and install a skill’s pinned package. Review its details on Shazeus before installing.

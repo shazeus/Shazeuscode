@@ -60,6 +60,113 @@ describe("DesktopUpdates", () => {
     }),
   );
 
+  it.effect("downloads a newer stable offer after a background check without installing it", () =>
+    Effect.gen(function* () {
+      const releaseCheck = yield* Deferred.make<void>();
+      const harness = makeHarness({
+        checkForUpdates: Effect.sync(() =>
+          harness.emit("update-available", { version: "1.2.4" }),
+        ).pipe(Effect.andThen(Deferred.await(releaseCheck))),
+        downloadUpdate: Effect.sync(() => {
+          harness.emit("download-progress", { percent: 40 });
+          harness.emit("update-downloaded", { version: "1.2.4" });
+        }),
+      });
+
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          yield* TestClock.adjust("15 seconds");
+          assert.equal((yield* updates.getState).status, "available");
+          assert.equal(harness.downloadCount(), 0);
+
+          const { changes } = yield* updates.subscribe;
+          const downloaded = yield* changes.pipe(
+            Stream.filter((state) => state.status === "downloaded"),
+            Stream.runHead,
+            Effect.forkChild,
+          );
+          yield* Deferred.succeed(releaseCheck, undefined);
+          const state = Option.getOrThrow(yield* Fiber.join(downloaded));
+          assert.equal(state.downloadedVersion, "1.2.4");
+          assert.isTrue(harness.sentStates.some((state) => state.status === "downloading"));
+          assert.equal(harness.downloadCount(), 1);
+          assert.equal(harness.quitAndInstalls(), 0);
+          assert.deepEqual(harness.installSteps, []);
+
+          yield* TestClock.adjust("1 hour");
+          assert.equal(harness.checkCount(), 2);
+          assert.equal(harness.downloadCount(), 1);
+          assert.equal(harness.quitAndInstalls(), 0);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    }),
+  );
+
+  it.effect("leaves a failed background download available for manual retry", () => {
+    let fail = true;
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.4" })),
+      downloadUpdate: Effect.suspend(() => {
+        if (!fail)
+          return Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.4" }));
+        return Effect.fail(
+          new ElectronUpdater.ElectronUpdaterDownloadUpdateError({
+            channel: "latest",
+            cause: new Error("Network disconnected"),
+          }),
+        );
+      }),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* TestClock.adjust("15 seconds");
+        const failed = yield* updates.getState;
+        assert.equal(failed.status, "available");
+        assert.equal(failed.errorContext, "download");
+        assert.isTrue(failed.canRetry);
+        assert.equal(harness.downloadCount(), 1);
+
+        fail = false;
+        yield* TestClock.adjust("1 hour");
+        assert.equal(harness.checkCount(), 2);
+        assert.equal(harness.downloadCount(), 1);
+
+        const retry = yield* updates.download;
+        assert.isTrue(retry.completed);
+        assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
+        assert.equal(harness.downloadCount(), 2);
+        assert.equal(harness.quitAndInstalls(), 0);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect.each([
+    { running: "1.2.3-nightly.20261207.1", offered: "1.2.4-nightly.20261208.1" },
+    { running: "1.2.3", offered: "1.2.4-preview.20261208.1" },
+    { running: "1.2.3", offered: "1.2.2" },
+  ])("leaves $offered on $running out of background downloads", ({ running, offered }) => {
+    const harness = makeHarness({
+      appVersion: running,
+      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: offered })),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* TestClock.adjust("15 seconds");
+        assert.equal(harness.checkCount(), 1);
+        assert.equal(harness.downloadCount(), 0);
+        assert.equal(harness.quitAndInstalls(), 0);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("re-checks an offered update without announcing it again", () => {
     const harness = makeHarness();
 
@@ -735,6 +842,7 @@ describe("DesktopUpdates under a managed policy", () => {
         assert.isFalse((yield* updates.check("menu")).checked);
         assert.deepEqual(yield* updates.disabledReason, Option.some(message));
         assert.equal(harness.checkCount(), 0);
+        assert.equal(harness.downloadCount(), 0);
         assert.equal(harness.listenerCount(), 0);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));

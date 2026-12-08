@@ -17912,6 +17912,8 @@
   "4785cb44c3a35f8c": "已是最新版本",
   "93a0de7f3ff8287b": "检查更新",
   "68898ceffcc969e0": "有可用更新。",
+  "e9974b83519befc5": "请从 GitHub 安装最新版本以更新 Shazeuscode。",
+  "3e92b87c451afa53": "打开 GitHub 发布页面",
   "074d225fd9ccdd66": "应用的当前版本。",
   "57c78e9c8d07f649": [["policy"], " 无法使用 Nightly 版本；切换到 Stable 以继续获取更新。"],
   "ca076b96fd7c5815": [["policy"], " 无法使用 Nightly 版本。"],

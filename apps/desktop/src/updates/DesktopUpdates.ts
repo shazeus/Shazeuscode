@@ -46,7 +46,7 @@ import {
   releaseNotesOfOfferedVersion,
 } from "./releaseNotes.ts";
 import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
-import { compareSemverVersions } from "@t3tools/shared/semver";
+import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 import {
   createInitialDesktopUpdateState,
   reduceDesktopUpdateStateOnCheckFailure,
@@ -411,6 +411,7 @@ export const make = Effect.gen(function* () {
   const finishedUpdateActions = yield* PubSub.unbounded<UpdateAction>();
   const updaterConfiguredRef = yield* Ref.make(false);
   const lastCheckFailedRef = yield* Ref.make(false);
+  const lastAutomaticDownloadVersionRef = yield* Ref.make(Option.none<string>());
   const lastLoggedDownloadMilestoneRef = yield* Ref.make(-1);
   const notAppliedVersionRef = yield* Ref.make(Option.none<string>());
   const downloadedFileRef = yield* Ref.make(Option.none<string>());
@@ -677,11 +678,33 @@ export const make = Effect.gen(function* () {
     yield* logUpdaterWarning(message);
   });
 
+  const canDownloadInBackground = Effect.fn("desktop.updates.canDownloadInBackground")(function* (
+    state: DesktopUpdateState,
+  ) {
+    const version = state.availableVersion;
+    if (
+      policy.mode !== "auto" ||
+      state.channel !== "latest" ||
+      state.errorContext === "download" ||
+      parseSemver(environment.appVersion)?.prerelease.length !== 0 ||
+      version === null ||
+      parseSemver(version)?.prerelease.length !== 0 ||
+      compareSemverVersions(version, environment.appVersion) <= 0 ||
+      (yield* Ref.get(lastCheckFailedRef)) ||
+      (yield* Ref.get(desktopState.quitting))
+    ) {
+      return false;
+    }
+    const attempted = yield* Ref.get(lastAutomaticDownloadVersionRef);
+    return Option.isNone(attempted) || compareSemverVersions(version, attempted.value) > 0;
+  });
+
   // Install refreshes before downloading, and a second check could pick a stale, older release.
   const downloadAvailableUpdate = Effect.fn("desktop.updates.downloadAvailableUpdate")(function* (
-    refresh: boolean,
+    source: "refresh" | "cached" | "background",
     minimumVersion?: string,
   ) {
+    const background = source === "background";
     const admission = yield* Effect.scoped(
       admitAfterCheck(
         Effect.gen(function* () {
@@ -695,9 +718,15 @@ export const make = Effect.gen(function* () {
               ? ("wait-for-check" as const)
               : ("refused" as const);
           }
-          return (yield* tryStartUpdateAction("download"))
-            ? ("admitted" as const)
-            : ("refused" as const);
+          if (background && !(yield* canDownloadInBackground(state))) return "refused" as const;
+          if (!(yield* tryStartUpdateAction("download"))) return "refused" as const;
+          if (background) {
+            yield* Ref.set(
+              lastAutomaticDownloadVersionRef,
+              Option.fromNullishOr(state.availableVersion),
+            );
+          }
+          return "admitted" as const;
         }),
       ),
     );
@@ -708,7 +737,7 @@ export const make = Effect.gen(function* () {
     const offered = yield* Ref.get(updateStateRef);
     let state = offered;
     return yield* Effect.gen(function* () {
-      if (refresh) {
+      if (source === "refresh") {
         // electron-updater downloads what its last check found, which can be hours old.
         yield* logUpdaterInfo("checking for updates", { reason: "download" });
         const checked = yield* runUpdaterCheck(
@@ -747,7 +776,7 @@ export const make = Effect.gen(function* () {
       yield* electronUpdater.setDisableDifferentialDownload(
         isArm64HostRunningIntelBuild(environment.runtimeInfo),
       );
-      yield* logUpdaterInfo("downloading update");
+      yield* logUpdaterInfo("downloading update", { background });
       yield* electronUpdater.downloadUpdate;
       return { accepted: true, completed: true };
     }).pipe(
@@ -1071,7 +1100,7 @@ export const make = Effect.gen(function* () {
         version: retainedVersion,
       });
       yield* updateState(reduceDesktopUpdateStateOnDownloadLost);
-      const download = yield* downloadAvailableUpdate(true, retainedVersion);
+      const download = yield* downloadAvailableUpdate("refresh", retainedVersion);
       if (!download.completed) {
         return {
           accepted: download.accepted,
@@ -1101,7 +1130,7 @@ export const make = Effect.gen(function* () {
       ) {
         yield* setState(retained);
       } else {
-        const download = yield* downloadAvailableUpdate(false);
+        const download = yield* downloadAvailableUpdate("cached");
         if (!download.completed) {
           return {
             accepted: download.accepted,
@@ -1129,9 +1158,13 @@ export const make = Effect.gen(function* () {
     poller: DesktopUpdatePollerError["poller"],
   ) {
     if (!(yield* checkForUpdates(poller))) return;
-    if (!(yield* Ref.get(lastCheckFailedRef))) return;
-    yield* Effect.sleep(AUTO_UPDATE_RETRY_DELAY);
-    if (yield* Ref.get(lastCheckFailedRef)) yield* checkForUpdates(`${poller}-retry`);
+    if (yield* Ref.get(lastCheckFailedRef)) {
+      yield* Effect.sleep(AUTO_UPDATE_RETRY_DELAY);
+      if (!(yield* Ref.get(lastCheckFailedRef))) return;
+      if (!(yield* checkForUpdates(`${poller}-retry`))) return;
+      if (yield* Ref.get(lastCheckFailedRef)) return;
+    }
+    yield* downloadAvailableUpdate("background");
   });
 
   const forkPoller = (
@@ -1542,7 +1575,7 @@ export const make = Effect.gen(function* () {
       };
     }),
     download: Effect.gen(function* () {
-      const result = yield* downloadAvailableUpdate(true);
+      const result = yield* downloadAvailableUpdate("refresh");
       return {
         accepted: result.accepted,
         completed: result.completed,
