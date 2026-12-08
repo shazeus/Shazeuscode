@@ -1,6 +1,6 @@
 {
   "f00b7dc46af6f2c5": "Shazeuscode başlatılamadı",
-  "eb7a98801da6a8d7": "Bu T3 evi müsait değil",
+  "dd9b5d22500591ad": "Shazeuscode veri klasörü kullanımda",
   "0d4569fb5cff90e0": "Daha yeni bir sürüm kontrol ediliyor…",
   "be924a534cb8ecc5": ["Sürüm ", ["version"], " mevcut. Bir düzeltme içerebilir."],
   "72dea87608e4858d": [["version"], "'a güncelle"],
@@ -39,38 +39,39 @@
   "d25ed13f55e6d7ae": "Shazeuscode bu başlatma için Windows arka ucunu kullanacak ve uygulamanın bir sonraki başlatılışında WSL'yi yeniden deneyecek.",
   "1d2cdba7f33a334f": "WSL arka ucu başlatılamadı",
   "f22c71314db6dc68": "Shazeuscode'nin açılabilmesi için Windows arka ucuna geri dönmek. WSL dağıtımı düzeltildikten sonra Ayarlar > Paylaşım ve erişim bölümünden WSL arka ucunu yeniden etkinleştirin.",
-  "bfe0a97d2bc9c70a": "Arka plan hizmeti gibi başka bir Shazeuscode sunucusu bu veri dizinini kullanıyor veya bunun için daha eski bir arka plan hizmeti ayarlanmış. Bu sunucuyu durdurun veya `t3 update`'yi deneyin. Eski başlatıcı güncellenemiyorsa `t3 service uninstall` komutunu çalıştırın ve isteğe bağlı olarak mevcut bir CLI'den `t3 service install` ile yeniden yükleyin. `t3` eksik veya güncel değilse `npx t3@latest` kullanın ve her komuta hizmetin T3 girişiyle `--base-dir`'yi iletin. Daha sonra Shazeuscode'yi yeniden açın. Ayrıca ayrı bir T3CODE_HOME ayarlayabilir ve çalışan sunucuyla eşleştirebilirsiniz.",
-  "0b567e33534c23f4": [
-    "Shazeuscode arka plan hizmeti bu T3 ana sayfasını kullanıyor (PID ",
+  "eb7a98801da6a8d7": "Bu T3 evi müsait değil",
+  "ba754c3050d45f87": "Bu veri klasörünü başka bir Shazeuscode sunucusu kullanıyor veya klasöre eski bir arka plan servisi bağlı. O sunucuyu durdur ya da `t3 update` komutunu çalıştır. Eski sürüm güncellenemiyorsa servisi `t3 service uninstall` ile kaldır, gerekirse `t3 service install` ile yeniden kur. Shazeuscode ile gelen CLI’ı kullan ve her komutta servis klasörünü `--base-dir` ile belirt. Ardından Shazeuscode’u yeniden aç. Ayrı bir T3CODE_HOME ayarlayıp çalışan sunucuyla da eşleştirebilirsin.",
+  "75d5885419208506": [
+    "Shazeuscode arka plan servisi bu veri klasörünü kullanıyor (PID ",
     ["pid"],
-    ", bağlantı noktası ",
+    ", port ",
     ["port"],
     ", sürüm ",
     ["version"],
-    "). `t3 service uninstall` ile durdurun, bu T3 eviyle `--base-dir`'yi geçin ve Shazeuscode'yi yeniden açın. Ayrıca ayrı bir T3CODE_HOME ayarlayabilir ve çalışan sunucuyla eşleştirebilirsiniz."
+    "). Veri klasörünü `--base-dir` ile belirterek `t3 service uninstall` komutunu çalıştır. Ardından Shazeuscode’u yeniden aç. Ayrı bir T3CODE_HOME ayarlayıp çalışan sunucuyla da eşleştirebilirsin."
   ],
-  "49762ab2d9502eff": [
-    "Shazeuscode arka plan hizmeti bu T3 evini kullanıyor (PID ",
+  "6e7cfdf5ee2562e8": [
+    "Shazeuscode arka plan servisi bu veri klasörünü kullanıyor (PID ",
     ["pid"],
-    ", bağlantı noktası ",
+    ", port ",
     ["port"],
-    "). `t3 service uninstall` ile durdurun, bu T3 eviyle `--base-dir`'yi geçin ve Shazeuscode'yi yeniden açın. Ayrıca ayrı bir T3CODE_HOME ayarlayabilir ve çalışan sunucuyla eşleştirebilirsiniz."
+    "). Veri klasörünü `--base-dir` ile belirterek `t3 service uninstall` komutunu çalıştır. Ardından Shazeuscode’u yeniden aç. Ayrı bir T3CODE_HOME ayarlayıp çalışan sunucuyla da eşleştirebilirsin."
   ],
-  "ee16d1001bb00fb2": [
-    "Başka bir Shazeuscode sunucusu (örneğin `t3 serve` veya SSH üzerinden başlayan bir sunucu) bu T3 evini kullanıyor (PID ",
+  "9df5c5286ede60c9": [
+    "Başka bir Shazeuscode sunucusu (`t3 serve` komutuyla veya SSH üzerinden başlatılmış olabilir) bu veri klasörünü kullanıyor (PID ",
     ["pid"],
-    ", bağlantı noktası ",
+    ", port ",
     ["port"],
     ", sürüm ",
     ["version"],
-    "). Başka bir makinedeki Shazeuscode uygulaması SSH üzerinden başlattıysa, o uygulama onu yeniden başlatır: oradaki SSH ortamını kaldırın veya bağlantısını kesin veya o uygulamadan çıkın. Ardından sunucuyu durdurun ve Shazeuscode'yi yeniden açın. Ayrıca ayrı bir T3CODE_HOME ayarlayabilir ve çalışan sunucuyla eşleştirebilirsiniz."
+    "). Sunucuyu başka bir makinedeki Shazeuscode SSH üzerinden başlattıysa uygulama sunucuyu yeniden başlatır. Önce o makinede SSH ortamını kaldır, bağlantısını kes ya da uygulamayı kapat. Ardından sunucuyu durdur ve Shazeuscode’u yeniden aç. Ayrı bir T3CODE_HOME ayarlayıp çalışan sunucuyla da eşleştirebilirsin."
   ],
-  "c2b6987bc33653db": [
-    "Başka bir Shazeuscode sunucusu (örneğin `t3 serve` veya SSH baştan başlatılan) bu T3 evini kullanıyor (PID ",
+  "f8d97da0326620ff": [
+    "Başka bir Shazeuscode sunucusu (`t3 serve` komutuyla veya SSH üzerinden başlatılmış olabilir) bu veri klasörünü kullanıyor (PID ",
     ["pid"],
-    ", bağlantı noktası ",
+    ", port ",
     ["port"],
-    "). Başka bir makinedeki Shazeuscode uygulaması SSH üzerinden başlattıysa, o uygulama onu yeniden başlatır: oradaki SSH ortamını kaldırın veya bağlantısını kesin veya o uygulamadan çıkın. Ardından sunucuyu durdurun ve Shazeuscode'yi yeniden açın. Ayrıca ayrı bir T3CODE_HOME ayarlayabilir ve çalışan sunucuyla eşleştirebilirsiniz."
+    "). Sunucuyu başka bir makinedeki Shazeuscode SSH üzerinden başlattıysa uygulama sunucuyu yeniden başlatır. Önce o makinede SSH ortamını kaldır, bağlantısını kes ya da uygulamayı kapat. Ardından sunucuyu durdur ve Shazeuscode’u yeniden aç. Ayrı bir T3CODE_HOME ayarlayıp çalışan sunucuyla da eşleştirebilirsin."
   ],
   "90ccaf218f2b1927": "Ekran Kaydını Ayarlama",
   "bec9cd92b8557fb9": "Erişilebilirliği Ayarla",

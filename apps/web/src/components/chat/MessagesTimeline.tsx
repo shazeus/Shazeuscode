@@ -1996,6 +1996,11 @@ function getItemType(item: MessagesTimelineRow) {
 const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isSubagentGroup = row.kind === "event" && row.projectedItem.item.type === "subagent";
+  const isWarningNotice =
+    row.kind === "work" &&
+    row.groupedEntries.length === 1 &&
+    row.groupedEntries[0]?.itemType === "system_notice" &&
+    row.groupedEntries[0].sourceActivityKind === "runtime.warning";
   const isWorkLogRow =
     row.kind === "work" ||
     row.kind === "work-live" ||
@@ -2036,6 +2041,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       data-work-log-panel={isWorkLogRow ? "" : undefined}
       data-work-log-start={isWorkLogRow && !row.joinsPreviousWorkLog ? "" : undefined}
       data-work-log-end={isWorkLogRow && !row.continuesWorkLog ? "" : undefined}
+      data-work-log-notice={isWarningNotice ? "" : undefined}
       data-message-id={
         row.kind === "message" || row.kind === "assistant-meta" ? row.message.id : undefined
       }

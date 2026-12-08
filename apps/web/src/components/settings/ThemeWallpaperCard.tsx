@@ -1,6 +1,6 @@
 import { useGT, useLocale } from "gt-react";
 import { CopyIcon, Maximize2Icon, MoonIcon, SunIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { cn } from "../../lib/utils";
 import type { ThemeAppearance, ThemeDefinition } from "../../themePalette";
 import { Button } from "../ui/button";
@@ -18,12 +18,12 @@ import {
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { getThemeCardDefinition, previewColorsOf } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
-import { getThemeGalleryCopy, type PhotoThemeId } from "./themeGallery";
+import { getThemeGalleryCopy, type ThemeArtwork } from "./themeGallery";
 
 const appearances = ["light", "dark"] as const;
 
-export function ThemePhotoCard({
-  photoId,
+export function ThemeWallpaperCard({
+  artwork,
   theme,
   activeModes,
   initialAppearance,
@@ -31,7 +31,7 @@ export function ThemePhotoCard({
   onUseMode,
   onDuplicate,
 }: {
-  photoId: PhotoThemeId;
+  artwork: ThemeArtwork;
   theme: ThemeDefinition;
   activeModes: ReadonlyArray<ThemeAppearance>;
   initialAppearance: ThemeAppearance;
@@ -45,6 +45,7 @@ export function ThemePhotoCard({
   const [appearance, setAppearance] = useState(initialAppearance);
   const card = getThemeCardDefinition(theme);
   const colors = previewColorsOf(card, appearance) ?? card.previews[0]!.colors;
+  const thumbnailColors = previewColorsOf(card, initialAppearance) ?? card.previews[0]!.colors;
   const modeLabels = { light: gt`Light`, dark: gt`Dark` };
 
   return (
@@ -60,7 +61,7 @@ export function ThemePhotoCard({
           "relative flex min-w-0 flex-col rounded-xl border border-border/70 bg-card/60",
           activeModes.length > 0 && "border-ring/70",
         )}
-        data-theme-library-card={photoId}
+        data-theme-library-card={artwork.id}
       >
         <DialogTrigger
           aria-description={
@@ -69,6 +70,7 @@ export function ThemePhotoCard({
               : undefined
           }
           aria-label={copy.preview(theme.label)}
+          data-theme-gallery-result=""
           render={
             <button
               className="group cursor-pointer overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -77,10 +79,26 @@ export function ThemePhotoCard({
           }
         >
           <span className="relative block aspect-[16/9] overflow-hidden bg-muted">
-            <span
-              aria-hidden
-              className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
-            />
+            {artwork.kind === "photo" ? (
+              <span
+                aria-hidden
+                className="absolute inset-0 bg-(image:--scode-theme-photo) bg-cover [background-position:var(--scode-theme-photo-position)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="absolute inset-0"
+                data-scode-motion-preview={artwork.id}
+                data-scode-motion-preview-mode={initialAppearance}
+                style={
+                  {
+                    backgroundColor: thumbnailColors.canvas,
+                    "--scode-motion-preview-canvas": thumbnailColors.canvas,
+                    "--scode-motion-preview-ink": thumbnailColors.accent,
+                  } as CSSProperties
+                }
+              />
+            )}
             <span className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-lg bg-black/65 text-white">
               <Maximize2Icon aria-hidden className="size-3.5" />
             </span>
@@ -118,12 +136,14 @@ export function ThemePhotoCard({
       <DialogPopup className="max-w-2xl">
         <DialogHeader className="me-8">
           <DialogTitle>{theme.label}</DialogTitle>
-          <DialogDescription>{copy.previewHint}</DialogDescription>
+          <DialogDescription>
+            {artwork.kind === "photo" ? copy.previewHint : copy.motionPreviewHint}
+          </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <ThemeWireframe
             className="aspect-[16/10] max-h-[42vh] min-h-32"
-            panes={[{ appearance, colors, photoId }]}
+            panes={[{ appearance, colors, artwork }]}
           />
           <div aria-label={copy.previewMode} className="flex flex-wrap gap-2" role="group">
             {appearances.map((mode) => {

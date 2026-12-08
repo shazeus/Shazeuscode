@@ -17,7 +17,7 @@ An installation copies the package files and preserves existing skills at the sa
 
 ## Language and providers
 
-Choose Turkish in **Settings → General → Language**. The desktop menu uses the same language setting.
+Choose **Türkçe** in **Settings → General → App language**. The desktop menu uses the same language setting.
 
 To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and enter your NVIDIA API key. OpenCode runs the provider and Shazeuscode stores the key as a sensitive provider environment variable.
 
@@ -31,6 +31,12 @@ To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and e
 - Scode Ufuk uses Eking Talampas's photograph of hills under a sunset sky. [Photo source](https://images.pexels.com/photos/11749885/pexels-photo-11749885.jpeg)
 
 The theme photographs are used under the [Pexels license](https://www.pexels.com/license/).
+
+## Motion wallpapers
+
+In **Settings → Appearance → Motion**, choose an animated Shazeus mark made from ASCII, a dot matrix, ordered dithering, or halftone dots. Wallpaper playback follows the system’s reduced-motion setting and can also be paused on this device.
+
+Scode Dijital Yağmur and Scode Piksel Kozmos use ClaudeFolio’s Digital Rain and Pixel Cosmos scenes. Shazeuscode packages their SVG artwork and adds still previews and a workspace overlay. [ClaudeFolio source](https://github.com/claudefoliothemes/claude-code-themes/tree/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1) · [MIT license](apps/web/public/themes/motion/CLAUDEFOLIO-LICENSE.txt)
 
 ## Mobile development
 

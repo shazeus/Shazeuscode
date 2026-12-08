@@ -325,7 +325,7 @@ const authenticateDesktopSshEnvironment = Effect.fn(
       return new ConnectionBlockedError({
         reason: "configuration",
         detail: m(
-          msg`${{ label: descriptor.label }} runs Shazeuscode ${{ serverVersion: descriptor.serverVersion }}, but this desktop is ${{ appVersion: APP_VERSION }}, and that server could not accept its pairing. Restart the T3 server on ${{ label: descriptor.label }} so it runs ${{ appVersion: APP_VERSION }}, then retry.`,
+          msg`Pairing failed with Shazeuscode ${{ serverVersion: descriptor.serverVersion }} on ${{ label: descriptor.label }}. Restart its server with version ${{ appVersion: APP_VERSION }} and try again.`,
         ),
       });
     },

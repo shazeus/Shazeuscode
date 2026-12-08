@@ -26,6 +26,7 @@ import {
 import type { TurnDiffSummary } from "../../types";
 import { describe, expect, it } from "vite-plus/test";
 import { MessageId, RunId } from "@t3tools/contracts";
+import { mcpStartupWarning } from "./TimelineWorkEntryRow.logic";
 import {
   computeStableMessagesTimelineRows,
   deriveMessagesTimelineRows,
@@ -37,6 +38,30 @@ import {
 } from "./MessagesTimeline.logic";
 
 describe("deriveMessagesTimelineRows", () => {
+  it("separates Codex MCP startup summaries from diagnostics without changing other notices", () => {
+    const fixture = makeStreamingTimelineFixture();
+    const warning = {
+      ...fixture.base("startup-warning", fixture.runId, 0),
+      type: "system_notice" as const,
+      title: "MCP server example_mcp failed to start",
+      message: "MCP handshake rejected.\nTransport closed before initialization.",
+      nativeItemRef: {
+        driver: ProviderDriverKind.make("codex"),
+        nativeId: "mcp-startup-failed:turn:example_mcp",
+        strength: "weak" as const,
+      },
+    };
+    expect(mcpStartupWarning(warning)).toEqual({ title: warning.title, detail: warning.message });
+    expect(mcpStartupWarning({ ...warning, message: `${warning.title}.` })).toEqual({
+      title: warning.title,
+      detail: null,
+    });
+    expect(mcpStartupWarning({ ...warning, nativeItemRef: null })).toBeNull();
+    expect(
+      mcpStartupWarning({ ...warning, mcpSignIn: { server: "example_mcp", requested: true } }),
+    ).toBeNull();
+  });
+
   it.each(["waiting"] as const)(
     "groups approval and user-input requests with commands without expanding them when %s",
     (status) => {

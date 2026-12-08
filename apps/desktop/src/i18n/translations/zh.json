@@ -1,6 +1,6 @@
 {
   "f00b7dc46af6f2c5": "Shazeuscode 启动失败",
-  "eb7a98801da6a8d7": "此 T3 主目录不可用",
+  "dd9b5d22500591ad": "The Shazeuscode data folder is in use",
   "0d4569fb5cff90e0": "正在检查新版本…",
   "be924a534cb8ecc5": ["版本 ", ["version"], " 可用。它可能包含修复。"],
   "72dea87608e4858d": ["更新到 ", ["version"]],
@@ -26,38 +26,39 @@
   "d25ed13f55e6d7ae": "本次启动 Shazeuscode 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "f22c71314db6dc68": "正在回退到 Windows 后端，以便打开 Shazeuscode。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。",
-  "bfe0a97d2bc9c70a": "另一个 Shazeuscode 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 Shazeuscode。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
-  "0b567e33534c23f4": [
-    "Shazeuscode 后台服务正在使用此 T3 主目录（PID ",
+  "eb7a98801da6a8d7": "此 T3 主目录不可用",
+  "ba754c3050d45f87": "Another Shazeuscode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use the CLI bundled with Shazeuscode and pass the service’s data folder to each command with `--base-dir`. Then reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "75d5885419208506": [
+    "The Shazeuscode background service is using this data folder (PID ",
     ["pid"],
-    "，端口 ",
+    ", port ",
     ["port"],
-    "，版本 ",
+    ", version ",
     ["version"],
-    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 Shazeuscode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this data folder, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "49762ab2d9502eff": [
-    "Shazeuscode 后台服务正在使用此 T3 主目录（PID ",
+  "6e7cfdf5ee2562e8": [
+    "The Shazeuscode background service is using this data folder (PID ",
     ["pid"],
-    "，端口 ",
+    ", port ",
     ["port"],
-    "）。请使用 `t3 service uninstall` 停止它，并通过 `--base-dir` 传入此 T3 主目录，然后重新打开 Shazeuscode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this data folder, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "ee16d1001bb00fb2": [
-    "另一个 Shazeuscode 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
+  "9df5c5286ede60c9": [
+    "Another Shazeuscode server (for example `t3 serve`, or one started over SSH) is using this data folder (PID ",
     ["pid"],
-    "，端口 ",
+    ", port ",
     ["port"],
-    "，版本 ",
+    ", version ",
     ["version"],
-    "）。如果是另一台机器上的 Shazeuscode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Shazeuscode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "). If a Shazeuscode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "c2b6987bc33653db": [
-    "另一个 Shazeuscode 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
+  "f8d97da0326620ff": [
+    "Another Shazeuscode server (for example `t3 serve`, or one started over SSH) is using this data folder (PID ",
     ["pid"],
-    "，端口 ",
+    ", port ",
     ["port"],
-    "）。如果是另一台机器上的 Shazeuscode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Shazeuscode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "). If a Shazeuscode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "设置屏幕录制",
   "bec9cd92b8557fb9": "设置辅助功能",

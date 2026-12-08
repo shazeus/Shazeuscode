@@ -1,6 +1,6 @@
 {
   "f00b7dc46af6f2c5": "Shazeuscode no pudo iniciarse",
-  "eb7a98801da6a8d7": "Este directorio de T3 no está disponible",
+  "dd9b5d22500591ad": "The Shazeuscode data folder is in use",
   "0d4569fb5cff90e0": "Buscando una versión más reciente…",
   "be924a534cb8ecc5": [
     "La versión ",
@@ -43,38 +43,39 @@
   "d25ed13f55e6d7ae": "Shazeuscode usará el backend de Windows en este inicio y volverá a intentar WSL la próxima vez que se abra la app.",
   "1d2cdba7f33a334f": "No se pudo iniciar el backend de WSL",
   "f22c71314db6dc68": "Se usa el backend de Windows para que Shazeuscode pueda abrirse. Vuelve a activar el backend de WSL en Ajustes > Compartir y acceso cuando la distro de WSL esté arreglada.",
-  "bfe0a97d2bc9c70a": "Otro servidor de Shazeuscode, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `t3 update`. Si el lanzador antiguo no puede actualizarse, ejecuta `t3 service uninstall` y, si quieres, reinstálalo con `t3 service install` desde una CLI actual. Usa `npx t3@latest` si falta `t3` o está desactualizado, y pasa `--base-dir` con el directorio de T3 del servicio a cada comando. Después vuelve a abrir Shazeuscode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución.",
-  "0b567e33534c23f4": [
-    "El servicio en segundo plano de Shazeuscode está usando este directorio de T3 (PID ",
+  "eb7a98801da6a8d7": "Este directorio de T3 no está disponible",
+  "ba754c3050d45f87": "Another Shazeuscode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use the CLI bundled with Shazeuscode and pass the service’s data folder to each command with `--base-dir`. Then reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "75d5885419208506": [
+    "The Shazeuscode background service is using this data folder (PID ",
     ["pid"],
-    ", puerto ",
+    ", port ",
     ["port"],
-    ", versión ",
+    ", version ",
     ["version"],
-    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir Shazeuscode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this data folder, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "49762ab2d9502eff": [
-    "El servicio en segundo plano de Shazeuscode está usando este directorio de T3 (PID ",
+  "6e7cfdf5ee2562e8": [
+    "The Shazeuscode background service is using this data folder (PID ",
     ["pid"],
-    ", puerto ",
+    ", port ",
     ["port"],
-    "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir Shazeuscode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this data folder, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "ee16d1001bb00fb2": [
-    "Otro servidor de Shazeuscode (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
+  "9df5c5286ede60c9": [
+    "Another Shazeuscode server (for example `t3 serve`, or one started over SSH) is using this data folder (PID ",
     ["pid"],
-    ", puerto ",
+    ", port ",
     ["port"],
-    ", versión ",
+    ", version ",
     ["version"],
-    "). Si lo inició por SSH una app de Shazeuscode en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir Shazeuscode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). If a Shazeuscode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "c2b6987bc33653db": [
-    "Otro servidor de Shazeuscode (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
+  "f8d97da0326620ff": [
+    "Another Shazeuscode server (for example `t3 serve`, or one started over SSH) is using this data folder (PID ",
     ["pid"],
-    ", puerto ",
+    ", port ",
     ["port"],
-    "). Si lo inició por SSH una app de Shazeuscode en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir Shazeuscode. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
+    "). If a Shazeuscode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Shazeuscode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "Configurar Grabación de pantalla",
   "bec9cd92b8557fb9": "Configurar Accesibilidad",

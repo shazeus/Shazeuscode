@@ -1,4 +1,15 @@
-export const BUILT_IN_THEME_IDS = [
+export const MOTION_THEME_IDS = [
+  "scode-ascii-signal",
+  "scode-dot-matrix",
+  "scode-dither",
+  "scode-halftone",
+  "scode-digital-rain",
+  "scode-pixel-cosmos",
+] as const;
+
+export type MotionThemeId = (typeof MOTION_THEME_IDS)[number];
+
+export const MOBILE_BUILT_IN_THEME_IDS = [
   "t3-chat",
   "grove",
   "ocean",
@@ -14,9 +25,10 @@ export const BUILT_IN_THEME_IDS = [
   "scode-ufuk",
 ] as const;
 
+export const BUILT_IN_THEME_IDS = [...MOBILE_BUILT_IN_THEME_IDS, ...MOTION_THEME_IDS] as const;
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
-export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...BUILT_IN_THEME_IDS] as const;
+export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...MOBILE_BUILT_IN_THEME_IDS] as const;
 
 /** Reserve appearance keywords, built-ins, and legacy aliases so custom themes cannot capture stored preferences. */
 export const RESERVED_THEME_IDS: ReadonlySet<string> = new Set([
@@ -38,6 +50,7 @@ export const UNPUBLISHABLE_THEME_IDS: ReadonlySet<string> = new Set([
 ]);
 
 export type BuiltInThemeId = (typeof BUILT_IN_THEME_IDS)[number];
+export type MobileBuiltInThemeId = (typeof MOBILE_BUILT_IN_THEME_IDS)[number];
 export type MobileThemeId = (typeof MOBILE_THEME_IDS)[number];
 export type ThemeAppearance = "light" | "dark";
 
@@ -481,7 +494,7 @@ export const OCEAN_THEME = scodeTheme("ocean", "Scode Mavi", 251, 1.08);
 export const EMBER_THEME = scodeTheme("ember", "Scode Turuncu", 53, 1.02);
 export const IRIS_THEME = scodeTheme("iris", "Scode Mor", 302, 1.12);
 
-export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
+export const MOBILE_BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   T3_CHAT_THEME,
   scodeTheme("scode-kirmizi", "Scode Kırmızı", 16, 1.05),
   GROVE_THEME,
@@ -495,6 +508,16 @@ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   scodeTheme("scode-kum", "Scode Kum", 66, 0.56),
   scodeTheme("scode-kiyi", "Scode Kıyı", 208, 0.57),
   scodeTheme("scode-ufuk", "Scode Ufuk", 23, 0.49),
+];
+
+export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
+  ...MOBILE_BUILT_IN_THEMES,
+  scodeTheme("scode-ascii-signal", "Scode ASCII Sinyal", 151, 0.52),
+  scodeTheme("scode-dot-matrix", "Scode Dot Matrix", 213, 0.47),
+  scodeTheme("scode-dither", "Scode Dither", 309, 0.4),
+  scodeTheme("scode-halftone", "Scode Halftone", 25, 0.65),
+  scodeTheme("scode-digital-rain", "Scode Dijital Yağmur", 174, 0.57),
+  scodeTheme("scode-pixel-cosmos", "Scode Piksel Kozmos", 263, 0.7),
 ];
 
 export function getThemeColorsForAppearance(

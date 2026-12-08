@@ -335,6 +335,56 @@ it("opens Edit on the first destination prompt and only offers a conversation re
 });
 
 describe("MessagesTimeline work rows", () => {
+  it("keeps the complete MCP startup diagnostic available through a keyboard disclosure", async () => {
+    setup();
+    const title = "MCP server example_mcp failed to start";
+    const message = "MCP handshake rejected.\nTransport closed before initialization.";
+    const fallbackTitle = "MCP server fallback_mcp failed to start";
+    const entries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [
+        v2Item("system_notice", {
+          id: "mcp-failure",
+          title,
+          message,
+          nativeItemRef: {
+            driver: "codex",
+            nativeId: "mcp-startup-failed:turn:example_mcp",
+            strength: "weak",
+          },
+          updatedAt: DateTime.makeUnsafe(CREATED_AT),
+        }),
+        v2Item("system_notice", {
+          id: "mcp-fallback",
+          title: fallbackTitle,
+          message: `${fallbackTitle}.`,
+          nativeItemRef: {
+            driver: "codex",
+            nativeId: "mcp-startup-failed:turn:fallback_mcp",
+            strength: "weak",
+          },
+          updatedAt: DateTime.makeUnsafe(CREATED_AT),
+        }),
+      ],
+      optimisticMessages: [],
+    });
+    await using screen = await renderTimeline(entries);
+    await expect.element(screen.getByText(title, { exact: true })).toBeVisible();
+    await expect.element(screen.getByText(fallbackTitle, { exact: true })).toBeVisible();
+    expect(screen.text()).not.toContain(message);
+
+    const show = screen.getByRole("button", { name: "Show details" });
+    await expect.element(show).toHaveAttribute("aria-expanded", "false");
+    (show.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+
+    const hide = screen.getByRole("button", { name: "Hide details" });
+    await expect.element(hide).toHaveAttribute("aria-expanded", "true");
+    expect(screen.text()).toContain(message);
+    await userEvent.keyboard("{Enter}");
+    await expect.element(show).toHaveAttribute("aria-expanded", "false");
+    expect(screen.text()).not.toContain(message);
+  });
+
   it.each([
     { targetEnvironment: ENVIRONMENT_ID, href: `/${ENVIRONMENT_ID}/older-thread`, refresh: true },
     {

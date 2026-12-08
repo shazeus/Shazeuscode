@@ -42,6 +42,7 @@ import { startDefaultThemeAdoption } from "./hooks/useDefaultTheme";
 import { startEnvironmentThemeRepaint } from "./hooks/useEnvironmentTheme";
 import { startThemeBackground } from "./themeBackground";
 import { startPhotoWallpaperPreference } from "./photoWallpaperPreference";
+import { startMotionWallpaperPreference } from "./motionWallpaperPreference";
 import { readLocalStorageValue, subscribeLocalStorageKey } from "./hooks/useLocalStorage";
 import { startHostEnvironmentLookup } from "./state/primaryEnvironment";
 import {
@@ -76,6 +77,7 @@ import { resolveActiveThreadRouteRef, resolveThreadRouteTarget } from "./threadR
 function startClientAppearance(): void {
   const root = document.documentElement;
   startPhotoWallpaperPreference(root);
+  startMotionWallpaperPreference(root);
   let applied: ClientSettings | null = null;
   let appliedSeparateFonts: boolean | null = null;
   const apply = () => {

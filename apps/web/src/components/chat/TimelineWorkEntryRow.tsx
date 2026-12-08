@@ -10,6 +10,7 @@ import {
 import {
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
   type EnvironmentId,
+  type OrchestrationV2TurnItem,
   type ThreadId,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -30,7 +31,7 @@ import {
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { memo, use, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   workEntryDisplayIndicatesToolFailure,
   workEntrySignalsSevereFailure,
@@ -85,6 +86,7 @@ import {
   workToneIcon,
   workEntryRawCommand,
   buildToolCallExpandedBody,
+  mcpStartupWarning,
   workEntryIconName,
   sliceThoughtPreviewSource,
   thoughtPreviewMarkdown,
@@ -474,6 +476,21 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         noticeAt={DateTime.toEpochMillis(notice.updatedAt)}
       />
     );
+  }
+  if (notice?.type === "system_notice") {
+    const startupWarning = mcpStartupWarning(notice);
+    if (startupWarning) {
+      return (
+        <McpStartupWarningRow
+          workEntry={workEntry}
+          notice={notice}
+          title={startupWarning.title}
+          detail={startupWarning.detail}
+          expanded={expanded}
+          onToggle={toggleExpanded}
+        />
+      );
+    }
   }
   if (item?.type === "error" && item.status === "failed") {
     const warning = item.failure.class === "usage_limit";
@@ -899,6 +916,86 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             plainBody
           )}
         </WorkLogDetails>
+      ) : null}
+    </WorkLogRow>
+  );
+}
+
+function McpStartupWarningRow({
+  workEntry,
+  notice,
+  title,
+  detail,
+  expanded,
+  onToggle,
+}: {
+  workEntry: TimelineWorkEntry;
+  notice: Extract<OrchestrationV2TurnItem, { type: "system_notice" }>;
+  title: string;
+  detail: string | null;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const gt = useGT();
+  const { activeThreadEnvironmentId } = use(TimelineRowCtx);
+  const id = useId();
+
+  return (
+    <WorkLogRow
+      data-work-entry-id={workEntry.id}
+      data-v2-item-type="system_notice"
+      data-v2-item-visibility={workEntry.projectedItem?.visibility}
+      wrapLabel
+      icon={<CircleAlertIcon aria-hidden className="size-4 text-warning" />}
+      label={
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span
+            id={`${id}-label`}
+            className="min-w-0 flex-[1_1_13rem] font-medium text-warning wrap-anywhere"
+            data-work-log-warning-label=""
+          >
+            {title}
+          </span>
+          <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
+            {notice.mcpSignIn && notice.providerThreadId !== null ? (
+              <McpSignInAction
+                environmentId={activeThreadEnvironmentId}
+                threadId={notice.threadId}
+                providerThreadId={notice.providerThreadId}
+                server={notice.mcpSignIn.server}
+                noticeAt={DateTime.toEpochMillis(notice.updatedAt)}
+              />
+            ) : null}
+            {detail !== null ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-controls={`${id}-detail`}
+                aria-describedby={`${id}-label`}
+                aria-expanded={expanded}
+                onClick={onToggle}
+              >
+                <ChevronRightIcon aria-hidden className={cn("size-3.5", expanded && "rotate-90")} />
+                {expanded ? gt`Hide details` : gt`Show details`}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      }
+    >
+      {detail !== null ? (
+        <div id={`${id}-detail`} hidden={!expanded}>
+          {expanded ? (
+            <WorkLogDetails>
+              <pre
+                className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground wrap-anywhere"
+                data-work-log-output=""
+              >
+                {detail}
+              </pre>
+            </WorkLogDetails>
+          ) : null}
+        </div>
       ) : null}
     </WorkLogRow>
   );

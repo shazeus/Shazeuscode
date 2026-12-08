@@ -12,7 +12,14 @@ import {
   UploadIcon,
   XIcon,
 } from "lucide-react";
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
 import { useEnvironmentThemeDefinitions } from "../../hooks/useEnvironmentTheme";
 import { readThemeHalvesRaw } from "../../hooks/useTheme";
@@ -40,17 +47,24 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { MotionWallpaperSetting } from "./MotionWallpaperSetting";
 import { PhotoWallpaperSetting } from "./PhotoWallpaperSetting";
 import { ThemeImportDialog } from "./ThemeImportDialog";
 import { useSearchableSetting } from "./settingsSearch";
 import { useThemeEditorStore } from "./themeEditorStore";
 import {
+  getSavedThemeGalleryEntries,
+  getThemeArtwork,
   getThemeGalleryCopy,
   getThemeSearchTerms,
   isPhotoTheme,
+  isMotionTheme,
   matchesThemeSearch,
+  themeGalleryCategories,
+  type ThemeArtwork,
+  type ThemeGalleryCategory,
 } from "./themeGallery";
-import { ThemePhotoCard } from "./ThemePhotoCard";
+import { ThemeWallpaperCard } from "./ThemeWallpaperCard";
 import {
   STANDARD_THEME_CARDS,
   getThemeCardDefinition,
@@ -63,28 +77,28 @@ import {
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, useLocale, plural, part } from "gt-react";
 
-const themeCategories = ["all", "photos", "palettes", "library"] as const;
-type ThemeCategory = (typeof themeCategories)[number];
+const themeResultSelector = "button[data-theme-gallery-result]";
 
 function ThemeGalleryGroup({
   title,
   showTitle,
-  photos = false,
+  artwork,
   children,
 }: {
   title: string;
   showTitle: boolean;
-  photos?: boolean;
+  artwork?: ThemeArtwork["kind"];
   children: ReactNode;
 }) {
   return (
     <section aria-label={title} className="space-y-2.5">
       {showTitle ? <h4 className="text-sm font-medium text-foreground">{title}</h4> : null}
-      {photos ? <PhotoWallpaperSetting /> : null}
+      {artwork === "photo" ? <PhotoWallpaperSetting /> : null}
+      {artwork === "motion" ? <MotionWallpaperSetting /> : null}
       <div
         className={cn(
           "grid gap-3",
-          photos
+          artwork
             ? "grid-cols-1 @min-[20rem]/theme-library:grid-cols-2 @min-[34rem]/theme-library:grid-cols-3"
             : "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]",
         )}
@@ -167,6 +181,12 @@ function ThemeLibraryCard({
   };
 }) {
   const gt = useGT();
+  const copy = getThemeGalleryCopy(useLocale());
+  const selectedModes = (["light", "dark"] as const).filter((mode) =>
+    variantNavigation
+      ? variantNavigation.options.some((option) => option.activeModes.includes(mode))
+      : activeModes.includes(mode),
+  );
   const cardModes = theme.previews.map((preview) => preview.mode);
   const [radialModeOpen, setRadialModeOpen] = useState<ThemeAppearance | null>(null);
   const radialModeGroups = (["light", "dark"] as const).map((mode) => {
@@ -190,6 +210,7 @@ function ThemeLibraryCard({
         <div
           className={cn(
             "cursor-pointer overflow-hidden rounded-xl border border-border/70 bg-card/60 transition-colors hover:bg-accent/10",
+            selectedModes.length > 0 && "border-ring/70",
             isActive && "bg-accent/30",
           )}
           data-theme-library-card={theme.id}
@@ -361,6 +382,15 @@ function ThemeLibraryCard({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <button
+                  aria-description={
+                    selectedModes.length > 0
+                      ? copy.assigned(
+                          selectedModes
+                            .map((mode) => (mode === "light" ? gt`Light` : gt`Dark`))
+                            .join(", "),
+                        )
+                      : undefined
+                  }
                   aria-label={
                     variantNavigation
                       ? isActive
@@ -372,6 +402,7 @@ function ThemeLibraryCard({
                   }
                   aria-pressed={isActive}
                   className="min-w-0 cursor-pointer truncate rounded-sm text-left text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  data-theme-gallery-result=""
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
@@ -519,6 +550,8 @@ function CustomThemeCollectionCard({
   if (variantIndex !== safeIndex) setVariantIndex(safeIndex);
 
   if (!theme) return null;
+  const activeModes = activeModesFor(theme.id);
+  const card = getThemeCardDefinition(theme);
   const collectionLabel = theme.collection?.label ?? theme.label;
   const variantLabels = collectionVariantLabels(themes);
   const defaultLightTheme = themes.find((candidate) => getThemeModes(candidate).includes("light"));
@@ -535,15 +568,15 @@ function CustomThemeCollectionCard({
 
   return (
     <ThemeLibraryCard
-      activeModes={activeModesFor(theme.id)}
-      isActive={false}
+      activeModes={activeModes}
+      isActive={themes.length === 1 && activeModes.length === card.previews.length}
       onDownload={() => onDownload(theme)}
       onDuplicate={() => onDuplicate(theme)}
       onEdit={() => onEdit(theme)}
       onRemove={() => onRemove(theme)}
       onUse={selectCollectionDefaults}
       onUseMode={(mode) => onUseMode(theme, mode)}
-      theme={getThemeCardDefinition(theme)}
+      theme={card}
       {...(themes.length > 1
         ? {
             variantNavigation: {
@@ -599,9 +632,11 @@ export function ThemeLibrary({
   const copy = getThemeGalleryCopy(useLocale());
   const openThemeEditor = useThemeEditorStore((store) => store.openThemeEditor);
   const environmentThemes = useEnvironmentThemeDefinitions();
-  const [category, setCategory] = useState<ThemeCategory>("all");
+  const [category, setCategory] = useState<ThemeGalleryCategory>("all");
   const [query, setQuery] = useState("");
+  const galleryResultsId = useId();
   const themeSearchRef = useRef<HTMLInputElement>(null);
+  const themeResultsRef = useRef<HTMLDivElement>(null);
   const [themeRemovalTarget, setThemeRemovalTarget] = useState<{
     theme: ThemeDefinition;
     collectionThemes: ReadonlyArray<ThemeDefinition>;
@@ -736,7 +771,7 @@ export function ThemeLibrary({
     return {
       appearance,
       colors: previewColorsOf(card, appearance) ?? card.previews[0]!.colors,
-      photoId: isPhotoTheme(card.id) ? card.id : undefined,
+      artwork: getThemeArtwork(card.id),
     };
   };
 
@@ -804,44 +839,106 @@ export function ThemeLibrary({
   );
 
   const terms = getThemeSearchTerms(query);
-  const standardThemes = STANDARD_THEME_CARDS.filter((card) =>
-    matchesThemeSearch(terms, card.label, card.id),
+  const searching = terms.length > 0;
+  const selectedOnly = category === "selected";
+  const showGroupHeadings = category === "all" || selectedOnly;
+  const defaultCardId = STANDARD_THEME_CARDS[0]!.id;
+  const selectedThemeIds = new Set([lightOwner ?? defaultCardId, darkOwner ?? defaultCardId]);
+  const inCurrentSelection = ({ id }: { id: string }) => !selectedOnly || selectedThemeIds.has(id);
+  const standardMatches = STANDARD_THEME_CARDS.filter((card) =>
+    matchesThemeSearch(terms, card, true),
   );
-  const visibleBuiltIns = BUILT_IN_THEMES.filter((theme) =>
-    matchesThemeSearch(terms, theme.label, theme.id),
-  );
-  const photoThemes = visibleBuiltIns.flatMap((theme) =>
-    isPhotoTheme(theme.id) ? [{ theme, photoId: theme.id }] : [],
-  );
-  const paletteThemes = visibleBuiltIns.filter((theme) => !isPhotoTheme(theme.id));
+  const builtInMatches = BUILT_IN_THEMES.filter((theme) => matchesThemeSearch(terms, theme, true));
+  const photoMatches = builtInMatches.filter((theme) => isPhotoTheme(theme.id));
+  const motionMatches = builtInMatches.filter((theme) => isMotionTheme(theme.id));
+  const paletteMatches = builtInMatches.filter((theme) => !getThemeArtwork(theme.id));
   const savedThemeIds = new Set(customThemes.map((theme) => theme.id));
-  const publishedThemes = environmentThemes.filter(
-    (theme) => !savedThemeIds.has(theme.id) && matchesThemeSearch(terms, theme.label, theme.id),
+  const publishedMatches = environmentThemes.filter(
+    (theme) => !savedThemeIds.has(theme.id) && matchesThemeSearch(terms, theme),
   );
-  const savedThemeCollections = [
-    ...customThemes
-      .reduce((groups, customTheme) => {
-        const groupId = customTheme.collection
-          ? `collection:${customTheme.collection.id}`
-          : `theme:${customTheme.id}`;
-        const group = groups.get(groupId);
-        if (group) group.push(customTheme);
-        else groups.set(groupId, [customTheme]);
-        return groups;
-      }, new Map<string, ThemeDefinition[]>())
-      .entries(),
-  ].filter(([, themes]) =>
-    themes.some((theme) =>
-      matchesThemeSearch(terms, theme.label, theme.id, theme.collection?.label ?? ""),
-    ),
-  );
-  const showPhotos = (category === "all" || category === "photos") && photoThemes.length > 0;
+  const savedMatches = getSavedThemeGalleryEntries(customThemes, terms, selectedThemeIds);
+  const groupedCounts = {
+    photos: photoMatches.length,
+    motion: motionMatches.length,
+    palettes: standardMatches.length + paletteMatches.length,
+    library: publishedMatches.length + savedMatches.all.length,
+  };
+  const counts = {
+    ...groupedCounts,
+    all:
+      groupedCounts.photos + groupedCounts.motion + groupedCounts.palettes + groupedCounts.library,
+    selected:
+      [...standardMatches, ...builtInMatches, ...publishedMatches].filter(({ id }) =>
+        selectedThemeIds.has(id),
+      ).length + savedMatches.selected.length,
+  };
+  const photoThemes = photoMatches.filter(inCurrentSelection);
+  const motionThemes = motionMatches.filter(inCurrentSelection);
+  const standardThemes = standardMatches.filter(inCurrentSelection);
+  const paletteThemes = paletteMatches.filter(inCurrentSelection);
+  const publishedThemes = publishedMatches.filter(inCurrentSelection);
+  const savedThemeCollections = selectedOnly ? savedMatches.selected : savedMatches.all;
+  const showPhotos = (showGroupHeadings || category === "photos") && photoThemes.length > 0;
+  const showMotion = (showGroupHeadings || category === "motion") && motionThemes.length > 0;
   const showPalettes =
-    (category === "all" || category === "palettes") &&
+    (showGroupHeadings || category === "palettes") &&
     standardThemes.length + paletteThemes.length > 0;
   const showLibrary =
-    (category === "all" || category === "library") &&
+    (showGroupHeadings || category === "library") &&
     publishedThemes.length + savedThemeCollections.length > 0;
+  const noResults = counts[category] === 0;
+  const otherCategoriesHaveMatches = category !== "all" && counts.all > 0;
+  const emptyMessage = searching
+    ? otherCategoriesHaveMatches
+      ? copy.noCategoryMatches
+      : copy.noMatches
+    : category === "library"
+      ? copy.emptyLibrary
+      : copy.noSelectedThemes;
+
+  const clearThemeSearch = () => {
+    themeSearchRef.current?.focus();
+    setQuery("");
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape" && query) {
+      event.preventDefault();
+      event.stopPropagation();
+      clearThemeSearch();
+    } else if (event.key === "ArrowDown") {
+      const firstResult =
+        themeResultsRef.current?.querySelector<HTMLButtonElement>(themeResultSelector);
+      if (!firstResult) return;
+      event.preventDefault();
+      firstResult.focus();
+    }
+  };
+
+  const handleResultKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const button = event.target;
+    if (
+      event.defaultPrevented ||
+      !(button instanceof HTMLButtonElement) ||
+      !button.matches(themeResultSelector) ||
+      !event.currentTarget.contains(button)
+    )
+      return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      themeSearchRef.current?.focus();
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const buttons = Array.from(
+        event.currentTarget.querySelectorAll<HTMLButtonElement>(themeResultSelector),
+      );
+      const nextIndex = buttons.indexOf(button) + (event.key === "ArrowDown" ? 1 : -1);
+      event.preventDefault();
+      if (nextIndex < 0) themeSearchRef.current?.focus();
+      else buttons[nextIndex]?.focus();
+    }
+  };
 
   const duplicateTheme = (seedThemeId: string | null, label: string) =>
     openThemeEditor({
@@ -851,8 +948,36 @@ export function ThemeLibrary({
       initialAppearance,
     });
 
+  const renderWallpaperThemes = (
+    kind: ThemeArtwork["kind"],
+    themes: ReadonlyArray<ThemeDefinition>,
+  ) => (
+    <ThemeGalleryGroup
+      artwork={kind}
+      showTitle={showGroupHeadings}
+      title={kind === "photo" ? copy.photos : copy.motion}
+    >
+      {themes.map((theme) => {
+        const artwork = getThemeArtwork(theme.id);
+        if (!artwork) return null;
+        return (
+          <ThemeWallpaperCard
+            activeModes={pickedModesFor(theme.id)}
+            artwork={artwork}
+            initialAppearance={initialAppearance}
+            key={theme.id}
+            theme={theme}
+            onDuplicate={() => duplicateTheme(theme.id, theme.label)}
+            onUse={() => persistTheme(theme.id)}
+            onUseMode={(appearance) => assignHalf(appearance, theme.id)}
+          />
+        );
+      })}
+    </ThemeGalleryGroup>
+  );
+
   const renderPalettes = () => (
-    <ThemeGalleryGroup showTitle={category === "all"} title={copy.palettes}>
+    <ThemeGalleryGroup showTitle={showGroupHeadings} title={copy.palettes}>
       {standardThemes.map((standardTheme) => (
         <ThemeLibraryCard
           activeModes={pickedModesFor(null)}
@@ -883,7 +1008,7 @@ export function ThemeLibrary({
   );
 
   const renderLibrary = () => (
-    <ThemeGalleryGroup showTitle={category === "all"} title={copy.library}>
+    <ThemeGalleryGroup showTitle={showGroupHeadings} title={copy.library}>
       {publishedThemes.map((environmentTheme) => {
         const card = getThemeCardDefinition(environmentTheme);
         const activeModes = pickedModesFor(environmentTheme.id);
@@ -903,10 +1028,10 @@ export function ThemeLibrary({
           />
         );
       })}
-      {savedThemeCollections.map(([collectionId, themes]) => (
+      {savedThemeCollections.map(({ key, themes, collection }) => (
         <CustomThemeCollectionCard
           activeModesFor={pickedModesFor}
-          key={collectionId}
+          key={key}
           onDownload={(customTheme) =>
             downloadThemeFile(`${customTheme.id}.json`, serializeThemeFile(customTheme))
           }
@@ -919,7 +1044,7 @@ export function ThemeLibrary({
               initialAppearance,
             })
           }
-          onRemove={(customTheme) => handleRemoveTheme(customTheme, themes)}
+          onRemove={(customTheme) => handleRemoveTheme(customTheme, collection)}
           onUse={(customTheme) => {
             const modes = getThemeModes(customTheme);
             if (modes.length === 1) assignHalf(modes[0]!, customTheme.id);
@@ -962,32 +1087,22 @@ export function ThemeLibrary({
           </Button>
         </div>
       </div>
-      <div className="flex flex-col gap-2 pt-1 @min-[42rem]/theme-library:flex-row @min-[42rem]/theme-library:items-center @min-[42rem]/theme-library:justify-between">
-        <div aria-label={copy.filter} className="flex flex-wrap gap-1.5" role="group">
-          {themeCategories.map((item) => (
-            <Button
-              aria-pressed={category === item}
-              key={item}
-              size="sm-touch"
-              variant={category === item ? "secondary" : "ghost-muted"}
-              onClick={() => setCategory(item)}
-            >
-              {copy[item]}
-            </Button>
-          ))}
-        </div>
-        <div className="min-w-0 @min-[42rem]/theme-library:w-52">
+      <div className="space-y-2 pt-1">
+        <div className="min-w-0">
           <InputGroup>
             <InputGroupAddon>
               <SearchIcon aria-hidden />
             </InputGroupAddon>
             <InputGroupInput
+              aria-controls={galleryResultsId}
+              aria-description={!noResults ? copy.searchNavigation : undefined}
               aria-label={copy.search}
               placeholder={copy.search}
               ref={themeSearchRef}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={handleSearchKeyDown}
             />
             {query ? (
               <InputGroupAddon align="inline-end">
@@ -995,10 +1110,7 @@ export function ThemeLibrary({
                   size="icon-xs"
                   variant="ghost"
                   aria-label={copy.clearSearch}
-                  onClick={() => {
-                    themeSearchRef.current?.focus();
-                    setQuery("");
-                  }}
+                  onClick={clearThemeSearch}
                 >
                   <XIcon />
                 </Button>
@@ -1006,33 +1118,63 @@ export function ThemeLibrary({
             ) : null}
           </InputGroup>
         </div>
+        <div aria-label={copy.filter} className="flex flex-wrap gap-1.5" role="group">
+          {themeGalleryCategories.map((item) => (
+            <Button
+              aria-controls={galleryResultsId}
+              aria-description={searching ? copy.resultCount(counts[item]) : undefined}
+              aria-pressed={category === item}
+              key={item}
+              size="sm-touch"
+              variant={category === item ? "secondary" : "ghost-muted"}
+              onClick={() => setCategory(item)}
+            >
+              {copy[item]}
+              {searching ? (
+                <span aria-hidden className="text-xs tabular-nums opacity-65">
+                  {counts[item]}
+                </span>
+              ) : null}
+            </Button>
+          ))}
+        </div>
       </div>
-      <div className="space-y-6 pt-2">
-        {showPhotos ? (
-          <ThemeGalleryGroup photos showTitle={category === "all"} title={copy.photos}>
-            {photoThemes.map(({ theme: photoTheme, photoId }) => (
-              <ThemePhotoCard
-                activeModes={pickedModesFor(photoId)}
-                initialAppearance={initialAppearance}
-                key={photoId}
-                photoId={photoId}
-                theme={photoTheme}
-                onDuplicate={() => duplicateTheme(photoId, photoTheme.label)}
-                onUse={() => persistTheme(photoId)}
-                onUseMode={(appearance) => assignHalf(appearance, photoId)}
-              />
-            ))}
-          </ThemeGalleryGroup>
-        ) : null}
+      <p
+        className={searching && !noResults ? "text-xs text-muted-foreground" : "sr-only"}
+        role="status"
+      >
+        {noResults ? emptyMessage : searching ? copy.resultCount(counts[category]) : ""}
+      </p>
+      <div
+        className="space-y-6 pt-2"
+        id={galleryResultsId}
+        ref={themeResultsRef}
+        onKeyDown={handleResultKeyDown}
+      >
+        {showPhotos ? renderWallpaperThemes("photo", photoThemes) : null}
+        {showMotion ? renderWallpaperThemes("motion", motionThemes) : null}
         {showPalettes ? renderPalettes() : null}
         {showLibrary ? renderLibrary() : null}
-        {!showPhotos && !showPalettes && !showLibrary ? (
-          <p
-            className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground"
-            role="status"
-          >
-            {category === "library" && terms.length === 0 ? copy.emptyLibrary : copy.noMatches}
-          </p>
+        {noResults ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+            <p>{emptyMessage}</p>
+            {otherCategoriesHaveMatches ? (
+              <Button
+                size="sm-touch"
+                variant="outline"
+                onClick={() => {
+                  setCategory("all");
+                  themeSearchRef.current?.focus();
+                }}
+              >
+                {searching ? copy.searchAll : copy.browseAll}
+              </Button>
+            ) : searching ? (
+              <Button size="sm-touch" variant="outline" onClick={clearThemeSearch}>
+                {copy.clearSearch}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
       <ThemeImportDialog

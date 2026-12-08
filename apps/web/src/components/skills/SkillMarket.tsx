@@ -1,15 +1,17 @@
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import * as Schema from "effect/Schema";
 import { useLocale } from "gt-react";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
   CheckIcon,
-  ChevronRightIcon,
   DownloadIcon,
   FolderIcon,
   FoldersIcon,
   Layers3Icon,
   RefreshCwIcon,
   SearchIcon,
+  StarIcon,
   XIcon,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -19,6 +21,7 @@ import type {
   DesktopSkillMarketResult,
   DesktopSkillTarget,
 } from "@t3tools/contracts";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -32,6 +35,7 @@ import {
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { Spinner } from "../ui/spinner";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -41,6 +45,11 @@ const pageSize = 24;
 const emptyCatalog: readonly DesktopSkillMarketEntry[] = [];
 const allCategories = "all";
 const uncategorized = "uncategorized";
+const favoriteSkillsKey = "shazeuscode.skillMarket.favorites";
+const FavoriteSkillSlugs = Schema.Array(Schema.String);
+const emptyFavoriteSkillSlugs: typeof FavoriteSkillSlugs.Type = [];
+const skillMarketTriggerId = "shazeuscode-skill-market-trigger";
+const skillMarketDialog = DialogPrimitive.createHandle();
 const providers = {
   codex: { name: "Codex", directory: "~/.agents/skills" },
   claude: { name: "Claude Code", directory: "~/.claude/skills" },
@@ -56,6 +65,19 @@ function searchText(value: string, locale: SkillMarketLocale) {
 
 function skillCategoryKey(item: DesktopSkillMarketEntry) {
   return item.category ? `category:${item.category}` : uncategorized;
+}
+
+export function openSkillMarket() {
+  if (
+    typeof window === "undefined" ||
+    !window.desktopBridge?.skillMarket ||
+    skillMarketDialog.isOpen
+  )
+    return;
+  const trigger = document.getElementById(skillMarketTriggerId);
+  if (trigger) {
+    skillMarketDialog.open(trigger.closest("[inert],[hidden]") ? null : skillMarketTriggerId);
+  }
 }
 
 export function SkillMarket() {
@@ -105,24 +127,37 @@ function SkillMarketDialog({
   );
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<DesktopSkillTarget>("codex");
-  const [filter, setFilter] = useState<"all" | "installed">("all");
+  const [filter, setFilter] = useState<"all" | "favorites" | "installed">("all");
+  const [favoriteSlugs, setFavoriteSlugs] = useLocalStorage(
+    favoriteSkillsKey,
+    emptyFavoriteSkillSlugs,
+    FavoriteSkillSlugs,
+  );
   const [categoryFilter, setCategoryFilter] = useState(allCategories);
   const [visible, setVisible] = useState(pageSize);
   const [selected, setSelected] = useState<DesktopSkillMarketEntry | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [results, setResults] = useState<Partial<Record<string, DesktopSkillMarketResult>>>({});
   const searchInput = useRef<HTMLInputElement>(null);
+  const favoritesFilter = useRef<HTMLButtonElement>(null);
   const listScroll = useRef<HTMLDivElement>(null);
   const selectedTrigger = useRef<HTMLButtonElement | null>(null);
   const latestRequest = useRef(0);
   const installInFlight = useRef(false);
 
   const entries = typeof catalog === "string" ? emptyCatalog : catalog;
+  const favoriteIds = new Set(favoriteSlugs);
+  const favorites = entries.filter((item) => favoriteIds.has(item.slug));
   const installed = entries.filter(
     (item) => results[`${target}:${item.slug}`]?.status === "installed",
   );
   const terms = searchText(query, locale).trim().split(/\s+/).filter(Boolean);
-  const source = filter === "installed" ? installed : entries;
+  const source = { all: entries, favorites, installed }[filter];
+  const emptySourceTitle = {
+    all: copy.noCatalog,
+    favorites: favoriteIds.size === 0 ? copy.noFavorites : copy.favoritesUnavailable,
+    installed: copy.noInstalls,
+  }[filter];
   const matchingSearch = source.filter((item) => {
     if (terms.length === 0) return true;
     const searchable = searchText(
@@ -202,6 +237,12 @@ function SkillMarketDialog({
     if (filter === "installed") resetPage();
   }
 
+  function toggleFavorite(slug: string) {
+    setFavoriteSlugs((current) =>
+      current.includes(slug) ? current.filter((saved) => saved !== slug) : [...current, slug],
+    );
+  }
+
   async function install(item: DesktopSkillMarketEntry) {
     if (installInFlight.current) return;
     installInFlight.current = true;
@@ -217,6 +258,7 @@ function SkillMarketDialog({
 
   return (
     <Dialog
+      handle={skillMarketDialog}
       onOpenChange={(open) => {
         if (open) {
           selectedTrigger.current = null;
@@ -226,6 +268,8 @@ function SkillMarketDialog({
       }}
     >
       <DialogTrigger
+        id={skillMarketTriggerId}
+        handle={skillMarketDialog}
         render={<SidebarMenuButton aria-label={copy.openMarket} tooltip={copy.title} />}
       >
         <Layers3Icon aria-hidden="true" />
@@ -332,16 +376,30 @@ function SkillMarketDialog({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <ToggleGroup
                 aria-label={copy.filters}
+                className="max-w-full flex-wrap"
                 size="sm"
                 value={[filter]}
                 onValueChange={(values) => {
                   const nextFilter = values[0];
-                  if (nextFilter !== "all" && nextFilter !== "installed") return;
+                  if (
+                    nextFilter !== "all" &&
+                    nextFilter !== "favorites" &&
+                    nextFilter !== "installed"
+                  )
+                    return;
                   setFilter(nextFilter);
                   resetPage();
                 }}
               >
                 <Toggle value="all">{copy.all}</Toggle>
+                <Toggle value="favorites" ref={favoritesFilter}>
+                  {copy.favorites}
+                  {favorites.length > 0 && (
+                    <Badge variant="secondary" size="sm">
+                      {number.format(favorites.length)}
+                    </Badge>
+                  )}
+                </Toggle>
                 <Toggle value="installed">
                   {copy.installed}
                   {installed.length > 0 && (
@@ -387,20 +445,33 @@ function SkillMarketDialog({
               <Empty size="compact">
                 <EmptyHeader role="status">
                   <EmptyMedia variant="icon">
-                    <SearchIcon aria-hidden="true" />
+                    {filter === "favorites" && source.length === 0 ? (
+                      <StarIcon aria-hidden="true" />
+                    ) : (
+                      <SearchIcon aria-hidden="true" />
+                    )}
                   </EmptyMedia>
-                  <EmptyTitle>
-                    {source.length > 0
-                      ? copy.noResults
-                      : filter === "installed"
-                        ? copy.noInstalls
-                        : copy.noCatalog}
-                  </EmptyTitle>
+                  <EmptyTitle>{source.length > 0 ? copy.noResults : emptySourceTitle}</EmptyTitle>
+                  {filter === "favorites" && favoriteIds.size === 0 && (
+                    <EmptyDescription>{copy.favoritesHint}</EmptyDescription>
+                  )}
                   {filter === "installed" && source.length === 0 && (
                     <EmptyDescription>{copy.installHistory}</EmptyDescription>
                   )}
                 </EmptyHeader>
                 <div className="flex flex-wrap justify-center gap-2">
+                  {filter === "favorites" && source.length === 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setFilter("all");
+                        resetPage();
+                        searchInput.current?.focus();
+                      }}
+                    >
+                      {copy.all}
+                    </Button>
+                  )}
                   {query.length > 0 && (
                     <Button variant="outline" onClick={clearSearch}>
                       {copy.clear}
@@ -431,6 +502,13 @@ function SkillMarketDialog({
                         copy={copy}
                         pending={pending === key}
                         result={results[key]}
+                        favorite={favoriteIds.has(item.slug)}
+                        onToggleFavorite={() => {
+                          if (filter === "favorites") {
+                            favoritesFilter.current?.focus({ preventScroll: true });
+                          }
+                          toggleFavorite(item.slug);
+                        }}
                         onSelect={(trigger) => {
                           selectedTrigger.current = trigger;
                           setSelected(item);
@@ -474,6 +552,8 @@ function SkillMarketDialog({
             pending={pending === selectedKey}
             otherInstallPending={pending !== null && pending !== selectedKey}
             result={results[selectedKey]}
+            favorite={favoriteIds.has(selected.slug)}
+            onToggleFavorite={() => toggleFavorite(selected.slug)}
             onBack={() => setSelected(null)}
             onTargetChange={selectTarget}
             onInstall={() => void install(selected)}
@@ -519,32 +599,30 @@ function SkillCard({
   copy,
   pending,
   result,
+  favorite,
+  onToggleFavorite,
   onSelect,
 }: {
   item: DesktopSkillMarketEntry;
   copy: SkillMarketCopy;
   pending: boolean;
   result: DesktopSkillMarketResult | undefined;
+  favorite: boolean;
+  onToggleFavorite: () => void;
   onSelect: (trigger: HTMLButtonElement) => void;
 }) {
   return (
-    <li className="min-w-0">
+    <li className="relative min-w-0">
       <button
         type="button"
         className="group flex h-full min-h-24 w-full cursor-pointer flex-col items-start justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-3 text-start text-card-foreground outline-none hover:border-primary/55 hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         onClick={(event) => onSelect(event.currentTarget)}
       >
-        <span className="flex w-full items-start justify-between gap-2">
-          <span className="grid min-w-0 gap-1">
-            <span className="wrap-anywhere text-sm font-semibold leading-snug">{item.name}</span>
-            {item.category && (
-              <span className="wrap-anywhere text-xs text-muted-foreground">{item.category}</span>
-            )}
-          </span>
-          <ChevronRightIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-          />
+        <span className="grid w-full min-w-0 gap-1 pe-8">
+          <span className="wrap-anywhere text-sm font-semibold leading-snug">{item.name}</span>
+          {item.category && (
+            <span className="wrap-anywhere text-xs text-muted-foreground">{item.category}</span>
+          )}
         </span>
         <span className="flex w-full flex-wrap items-center justify-between gap-2">
           <SkillPublisher key={item.logo ?? item.publisher} item={item} />
@@ -566,7 +644,54 @@ function SkillCard({
           ) : null}
         </span>
       </button>
+      <div className="absolute end-2 top-2">
+        <FavoriteButton
+          name={item.name}
+          copy={copy}
+          favorite={favorite}
+          onToggle={onToggleFavorite}
+          iconOnly
+        />
+      </div>
     </li>
+  );
+}
+
+function FavoriteButton({
+  name,
+  copy,
+  favorite,
+  onToggle,
+  iconOnly = false,
+}: {
+  name: string;
+  copy: SkillMarketCopy;
+  favorite: boolean;
+  onToggle: () => void;
+  iconOnly?: boolean;
+}) {
+  const button = (
+    <Button
+      variant={favorite ? "secondary" : "ghost-muted"}
+      size={iconOnly ? "icon-sm" : "sm"}
+      aria-label={copy.favoriteSkill(name)}
+      aria-pressed={favorite}
+      onClick={onToggle}
+    >
+      <StarIcon
+        aria-hidden="true"
+        className={favorite ? "fill-current text-warning-foreground" : undefined}
+      />
+      {!iconOnly && copy.favorite}
+    </Button>
+  );
+  return iconOnly ? (
+    <SharedTooltipTrigger
+      render={button}
+      label={favorite ? copy.removeFavorite : copy.addFavorite}
+    />
+  ) : (
+    button
   );
 }
 
@@ -582,6 +707,8 @@ function SkillDetail({
   pending,
   otherInstallPending,
   result,
+  favorite,
+  onToggleFavorite,
   onBack,
   onTargetChange,
   onInstall,
@@ -593,6 +720,8 @@ function SkillDetail({
   pending: boolean;
   otherInstallPending: boolean;
   result: DesktopSkillMarketResult | undefined;
+  favorite: boolean;
+  onToggleFavorite: () => void;
   onBack: () => void;
   onTargetChange: (target: DesktopSkillTarget) => void;
   onInstall: () => void;
@@ -612,11 +741,17 @@ function SkillDetail({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-both">
       <div className="mx-auto grid max-w-[42rem] gap-5 px-4 py-5 sm:px-7 sm:py-6">
-        <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeftIcon aria-hidden="true" />
             {copy.back}
           </Button>
+          <FavoriteButton
+            name={item.name}
+            copy={copy}
+            favorite={favorite}
+            onToggle={onToggleFavorite}
+          />
         </div>
         <div>
           <h3

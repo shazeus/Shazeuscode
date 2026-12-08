@@ -1,4 +1,5 @@
 import { msg } from "gt-react";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import {
   resolveWorkEntryToolPresentation,
@@ -91,6 +92,24 @@ export function workEntryRawCommand(
     return null;
   }
   return rawCommand === workEntry.command.trim() ? null : rawCommand;
+}
+
+export function mcpStartupWarning(item: OrchestrationV2TurnItem) {
+  if (
+    item.type !== "system_notice" ||
+    item.level === "info" ||
+    item.mcpSignIn?.requested === true ||
+    item.nativeItemRef?.driver !== "codex" ||
+    !item.nativeItemRef.nativeId?.startsWith("mcp-startup-failed:")
+  ) {
+    return null;
+  }
+
+  const title = item.title?.trim();
+  if (!title) return null;
+  const message = item.message.trim();
+  const detail = message && message !== title && message !== `${title}.` ? item.message : null;
+  return { title, detail };
 }
 
 export function buildToolCallExpandedBody(

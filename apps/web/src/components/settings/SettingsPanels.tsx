@@ -538,7 +538,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode
       ? [gt`Environment identification`]
       : []),
-    ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
+    ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`App language`] : []),
     ...(settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat
       ? [gt`Time format`]
       : []),
@@ -1162,7 +1162,7 @@ export function GeneralSettingsPanel() {
       <SettingsSection id="display" title={gt`Display`}>
         <SettingsRow
           {...setting("language")}
-          description={<T>System default follows your browser or OS language.</T>}
+          description={<T>Choose the language for menus, settings, and messages from the app.</T>}
           resetAction={
             settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? (
               <SettingResetButton
@@ -1184,19 +1184,17 @@ export function GeneralSettingsPanel() {
                 }
               }}
             >
-              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Language`}>
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`App language`}>
                 <SelectValue>
                   {languageValue === SYSTEM_LANGUAGE
-                    ? m(TIMESTAMP_FORMAT_LABELS.locale)
+                    ? gt`Use system language`
                     : nativeLanguageName(languageValue)}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
-                <SelectItem hideIndicator value={SYSTEM_LANGUAGE}>
-                  {m(TIMESTAMP_FORMAT_LABELS.locale)}
-                </SelectItem>
+                <SelectItem value={SYSTEM_LANGUAGE}>{gt`Use system language`}</SelectItem>
                 {SUPPORTED_LOCALES.map((locale) => (
-                  <SelectItem hideIndicator key={locale} value={locale}>
+                  <SelectItem key={locale} value={locale}>
                     {nativeLanguageName(locale)}
                   </SelectItem>
                 ))}

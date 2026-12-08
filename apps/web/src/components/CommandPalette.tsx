@@ -74,6 +74,7 @@ import {
   FolderIcon,
   FolderPlusIcon,
   LayoutGridIcon,
+  Layers3Icon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -285,6 +286,7 @@ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
+import { openSkillMarket } from "./skills/SkillMarket";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
@@ -1974,6 +1976,17 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/workspace" });
     },
   });
+
+  if (window.desktopBridge?.skillMarket) {
+    actionItems.push({
+      kind: "action",
+      value: "action:skill-market",
+      searchTerms: ["skills", "market", "favorites", "beceri", "mağaza", "favoriler"],
+      title: gt`Open Skill Market`,
+      icon: <Layers3Icon className={ITEM_ICON_CLASS} />,
+      run: async () => openSkillMarket(),
+    });
+  }
 
   actionItems.push({
     kind: "action",

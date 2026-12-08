@@ -1,22 +1,22 @@
 import type { CSSProperties } from "react";
 import { cn } from "../../lib/utils";
 import type { ThemeAppearance } from "../../themePalette";
-import type { PhotoThemeId } from "./themeGallery";
+import type { ThemeArtwork } from "./themeGallery";
 import type { ThemeCardPreviewColors } from "./ThemePreviewCircles";
 
 type WireframePane = {
   appearance: ThemeAppearance;
   colors: ThemeCardPreviewColors;
   clip?: "left" | "right" | undefined;
-  photoId?: PhotoThemeId | undefined;
+  artwork?: ThemeArtwork | undefined;
 };
 
-function ThemeWireframePane({ appearance, colors, clip, photoId }: WireframePane) {
+function ThemeWireframePane({ appearance, colors, clip, artwork }: WireframePane) {
   const line = "rgb(127 127 127 / 0.25)";
   return (
     <span
       className="absolute inset-0"
-      data-theme-library-card={photoId}
+      data-theme-library-card={artwork?.id}
       style={
         clip === undefined
           ? undefined
@@ -29,11 +29,24 @@ function ThemeWireframePane({ appearance, colors, clip, photoId }: WireframePane
       }
     >
       <span className="absolute inset-0" style={{ backgroundColor: colors.canvas }} />
-      {photoId ? (
+      {artwork?.kind === "photo" ? (
         <span
           className="absolute inset-0"
           data-scode-wallpaper-preview={appearance}
           style={{ "--scode-wallpaper-ink": colors.canvas } as CSSProperties}
+        />
+      ) : null}
+      {artwork?.kind === "motion" ? (
+        <span
+          className="absolute inset-0"
+          data-scode-motion-preview={artwork.id}
+          data-scode-motion-preview-mode={appearance}
+          style={
+            {
+              "--scode-motion-preview-canvas": colors.canvas,
+              "--scode-motion-preview-ink": colors.accent,
+            } as CSSProperties
+          }
         />
       ) : null}
       <span

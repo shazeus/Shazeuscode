@@ -1,0 +1,264 @@
+:is(html[data-theme-id="scode-ascii-signal"], [data-scode-motion-preview="scode-ascii-signal"]) {
+  --scode-motion-art: url("/themes/motion/ascii-signal.svg");
+  --scode-motion-accent: #91f6ca;
+  --scode-motion-pattern: repeating-linear-gradient(
+    to bottom,
+    transparent 0px 5px,
+    color-mix(in srgb, var(--scode-motion-accent) 4%, transparent) 5px 6px
+  );
+  --scode-motion-cycle: 15s;
+  --scode-motion-travel: -31px;
+  --scode-motion-turn: -2deg;
+}
+
+:is(html[data-theme-id="scode-dot-matrix"], [data-scode-motion-preview="scode-dot-matrix"]) {
+  --scode-motion-art: url("/themes/motion/dot-matrix.svg");
+  --scode-motion-accent: #8beaff;
+  --scode-motion-pattern: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--scode-motion-accent) 15%, transparent) 0.7px,
+      transparent 1.2px
+    )
+    0 0 / 14px 14px;
+  --scode-motion-cycle: 18s;
+  --scode-motion-travel: -23px;
+  --scode-motion-turn: 3deg;
+}
+
+:is(html[data-theme-id="scode-dither"], [data-scode-motion-preview="scode-dither"]) {
+  --scode-motion-art: url("/themes/motion/dither.svg");
+  --scode-motion-accent: #dcc0ff;
+  --scode-motion-pattern: repeating-linear-gradient(
+    135deg,
+    transparent 0px 8px,
+    color-mix(in srgb, var(--scode-motion-accent) 5%, transparent) 8px 9px
+  );
+  --scode-motion-cycle: 14s;
+  --scode-motion-travel: -32px;
+  --scode-motion-turn: -4deg;
+}
+
+:is(html[data-theme-id="scode-halftone"], [data-scode-motion-preview="scode-halftone"]) {
+  --scode-motion-art: url("/themes/motion/halftone.svg");
+  --scode-motion-accent: #ffa895;
+  --scode-motion-pattern: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--scode-motion-accent) 17%, transparent) 1px,
+      transparent 1.6px
+    )
+    0 0 / 20px 20px;
+  --scode-motion-cycle: 19s;
+  --scode-motion-travel: -26px;
+  --scode-motion-turn: 4deg;
+}
+
+:is(html[data-theme-id="scode-digital-rain"], [data-scode-motion-preview="scode-digital-rain"]) {
+  --scode-motion-accent: #6ef4a2;
+  --scode-motion-still: url("/themes/motion/digital-rain-still.webp");
+  --scode-motion-scene: url("/themes/motion/digital-rain.svg");
+}
+
+:is(html[data-theme-id="scode-pixel-cosmos"], [data-scode-motion-preview="scode-pixel-cosmos"]) {
+  --scode-motion-accent: #aaadff;
+  --scode-motion-still: url("/themes/motion/pixel-cosmos-still.webp");
+  --scode-motion-scene: url("/themes/motion/pixel-cosmos.svg");
+}
+
+html:not(.dark) {
+  --scode-motion-logo-filter: brightness(0.48) saturate(1.23);
+  --scode-motion-min-scene-dim: 83%;
+}
+
+html[data-scode-motion-wallpaper="paused"] {
+  --scode-motion-play-state: paused;
+  --scode-motion-still-override: var(--scode-motion-still);
+}
+
+[data-scode-motion-preview] {
+  --scode-motion-still: initial;
+  --scode-motion-art: initial;
+  --scode-motion-pattern: initial;
+  background:
+    radial-gradient(
+      ellipse at 55% 58%,
+      color-mix(
+        in srgb,
+        var(--scode-motion-preview-ink, var(--scode-motion-accent)) 24%,
+        transparent
+      ),
+      transparent 76%
+    ),
+    var(--scode-motion-pattern, none);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        var(--scode-motion-preview-shade, transparent),
+        var(--scode-motion-preview-shade, transparent)
+      ),
+      var(--scode-motion-still, var(--scode-motion-art, none)) center /
+        var(--scode-motion-preview-size, auto 88%) no-repeat;
+  }
+}
+
+[data-scode-motion-preview-mode="light"]::after {
+  filter: brightness(0.47) saturate(1.27);
+}
+
+[data-scode-motion-preview]:is(
+  [data-scode-motion-preview="scode-digital-rain"],
+  [data-scode-motion-preview="scode-pixel-cosmos"]
+) {
+  --scode-motion-preview-size: cover;
+
+  &[data-scode-motion-preview-mode="light"]::after {
+    filter: none;
+    --scode-motion-preview-shade: color-mix(
+      in srgb,
+      var(--scode-motion-preview-canvas) 38%,
+      transparent
+    );
+  }
+}
+
+html:is(
+    [data-theme-id="scode-ascii-signal"],
+    [data-theme-id="scode-dot-matrix"],
+    [data-theme-id="scode-dither"],
+    [data-theme-id="scode-halftone"],
+    [data-theme-id="scode-digital-rain"],
+    [data-theme-id="scode-pixel-cosmos"]
+  )
+  [data-scode-workspace]:has([data-scode-wallpaper]) {
+  position: relative;
+  isolation: isolate;
+  --scode-motion-base: var(--background);
+  --scode-motion-grid-mask: radial-gradient(
+    ellipse at 74% 39%,
+    color-mix(in srgb, var(--scode-motion-accent) 12%, transparent),
+    transparent 67%
+  );
+
+  &::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+      var(--scode-motion-grid-mask), var(--scode-motion-pattern, none), var(--scode-motion-base);
+  }
+
+  &::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    inset-inline-end: clamp(16px, 8vw, 9rem);
+    inset-block-start: 14%;
+    inline-size: clamp(138px, 29vw, 390px);
+    block-size: min(49vh, 25rem);
+    background: var(--scode-motion-art, none) center / contain no-repeat;
+    opacity: 0.61;
+    filter: var(--scode-motion-logo-filter, none);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: scode-motion-logo var(--scode-motion-cycle, 24s) ease-in-out infinite;
+      animation-play-state: var(--scode-motion-play-state, running);
+    }
+  }
+
+  &
+    [data-scode-wallpaper="draft"]
+    ~ [data-chat-composer-overlay]
+    [data-slot="composer-context-strip"] {
+    background: transparent;
+  }
+
+  &:has([data-scode-wallpaper="thread"])::after {
+    opacity: 0.38;
+  }
+
+  &
+    :is(
+      [data-slot="sidebar-inset"]:has([data-scode-wallpaper]),
+      [data-scode-chat-surface],
+      [data-scode-wallpaper]
+    ) {
+    background-color: transparent;
+  }
+
+  & [data-scode-wallpaper] [data-assistant-message-bubble] {
+    @apply w-fit min-w-0 max-w-full rounded-2xl rounded-bl-md px-4 py-3 ring-1 ring-border/60 ring-inset;
+    background-color: color-mix(in srgb, var(--card) 94%, transparent);
+
+    &:has(:is(.chat-markdown pre, .chat-markdown-table-container)) {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 48rem) {
+    &::after {
+      inset-inline-end: 6%;
+      inset-block-start: 12%;
+      block-size: 23vh;
+    }
+  }
+
+  @media not (prefers-reduced-transparency: reduce) {
+    & [data-app-sidebar] [data-slot="sidebar-inner"] {
+      background-color: color-mix(in srgb, var(--sidebar) 92%, transparent);
+    }
+  }
+}
+
+html:is([data-theme-id="scode-digital-rain"], [data-theme-id="scode-pixel-cosmos"])
+  [data-scode-workspace]:has([data-scode-wallpaper]) {
+  --scode-motion-backdrop: var(--scode-motion-still);
+  --scode-motion-scene-dim: 58%;
+  --scode-motion-shade: color-mix(
+    in srgb,
+    var(--scode-motion-base)
+      max(var(--scode-motion-min-scene-dim, 0%), var(--scode-motion-scene-dim)),
+    transparent
+  );
+
+  @media (prefers-reduced-motion: no-preference) {
+    --scode-motion-backdrop: var(--scode-motion-still-override, var(--scode-motion-scene));
+  }
+
+  &:has([data-scode-wallpaper="draft"]) {
+    --scode-motion-scene-dim: 32%;
+  }
+
+  &::before {
+    background:
+      linear-gradient(
+        105deg,
+        color-mix(in srgb, var(--scode-motion-base) 78%, transparent),
+        transparent 78%
+      ),
+      linear-gradient(var(--scode-motion-shade), var(--scode-motion-shade)),
+      var(--scode-motion-backdrop) center / cover no-repeat,
+      var(--scode-motion-base);
+  }
+
+  &::after {
+    content: none;
+  }
+}
+
+@keyframes scode-motion-logo {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translate(13px, var(--scode-motion-travel)) rotate(var(--scode-motion-turn))
+      scale(1.03);
+  }
+}

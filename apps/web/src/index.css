@@ -1,6 +1,7 @@
 /* Clerk injects its component styles into the clerk layer (clerkAppearance.cssLayerName). */
 @layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
+@import "./scodeMotionWallpaper.css";
 
 /* Resizing changes this value every frame. Only width consumers opt into inheriting it. */
 @property --resizable-width {
@@ -1665,7 +1666,7 @@ html:not([data-scode-photo-wallpaper="hidden"]):is(
       & > :first-child:not(:empty) {
         padding: 0.12rem 0.5rem;
         border-inline: 1px solid var(--work-log-edge);
-        background: color-mix(in srgb, var(--card) 94%, transparent);
+        background: var(--card);
       }
 
       &[data-work-log-start] > :first-child {
@@ -1692,6 +1693,14 @@ html:not([data-scode-photo-wallpaper="hidden"]):is(
         max-inline-size: min(100%, 42rem);
       }
 
+      &[data-work-log-notice] > :first-child:not(:empty) {
+        padding: 0.48rem 0.6rem;
+      }
+
+      &[data-work-log-notice]:not([data-work-log-start]) > :first-child:not(:empty) {
+        border-block-start: 1px solid var(--work-log-edge);
+      }
+
       & [data-work-log-warning-label] {
         color: var(--contrast-card-foreground);
       }
@@ -1699,6 +1708,7 @@ html:not([data-scode-photo-wallpaper="hidden"]):is(
 
     & [data-work-log-output] {
       @apply rounded-md border border-border/60 bg-code px-3 py-2;
+      color: var(--code-foreground);
     }
 
     &
