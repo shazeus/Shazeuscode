@@ -13,10 +13,10 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "T3 Code (Dev)" : "T3 Code (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "Shazeuscode (Dev)" : "Shazeuscode (Beta)";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
-  : "com.t3tools.t3code";
+  ? `com.shazeus.shazeuscode.dev.${devBundleIdSuffix || "local"}`
+  : "com.shazeus.shazeuscode";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
 const LAUNCHER_VERSION = 20;
 const developmentMacIconPngPath = NodePath.join(
@@ -175,28 +175,14 @@ function writeDevelopmentLauncherScript(targetBinaryPath, electronBinaryPath) {
 }
 
 function registerMacLauncherBundle(appBundlePath) {
-  runChecked(
-    "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
-    ["-f", appBundlePath],
-  );
-
-  if (!isDevelopment) {
-    return;
-  }
-
-  for (const scheme of APP_PROTOCOL_SCHEMES) {
-    runChecked("osascript", [
-      "-l",
-      "JavaScript",
-      "-e",
-      [
-        'ObjC.import("CoreServices");',
-        `const scheme = $.NSString.alloc.initWithUTF8String(${JSON.stringify(scheme)});`,
-        `const bundle = $.NSString.alloc.initWithUTF8String(${JSON.stringify(APP_BUNDLE_ID)});`,
-        "const status = $.LSSetDefaultHandlerForURLScheme(scheme, bundle);",
-        "if (status !== 0) throw new Error(`LSSetDefaultHandlerForURLScheme failed: ${status}`);",
-      ].join(" "),
-    ]);
+  try {
+    runChecked(
+      "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+      ["-f", appBundlePath],
+    );
+  } catch (error) {
+    if (!isDevelopment) throw error;
+    console.warn("Launch Services could not register the Shazeuscode development bundle.");
   }
 }
 
@@ -212,6 +198,8 @@ function resolveMacLauncherIconPaths(runtimeDir, development = isDevelopment) {
 }
 
 function ensureMacIconIcns(runtimeDir) {
+  const bundledIcon = NodePath.resolve(desktopDir, "../../assets/shazeus-app-icon.icns");
+  if (NodeFS.existsSync(bundledIcon)) return bundledIcon;
   const { sourceIconPath, generatedIconPath } = resolveMacLauncherIconPaths(runtimeDir);
   NodeFS.mkdirSync(runtimeDir, { recursive: true });
 

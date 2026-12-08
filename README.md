@@ -17,7 +17,9 @@ An installation copies the package files and preserves existing skills at the sa
 
 ## Run from source
 
-Use Node.js 26.14.0 and pnpm 12.26.0.
+Use Node.js 26.14.0 and pnpm 12.26.0. On macOS you can run `./start-dev.command` from this folder. It picks up the local toolchain when present and installs the workspace dependencies on first run.
+
+The equivalent commands are below.
 
 ```sh
 pnpm --filter '@t3tools/desktop...' --filter '@t3tools/web...' --filter 't3...' --filter '@t3tools/scripts...' --include-workspace-root install --frozen-lockfile

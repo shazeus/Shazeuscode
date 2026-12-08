@@ -41,7 +41,7 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
     const path = yield* Path.Path;
     const names = input.isDevelopment
       ? { current: "shazeuscode-dev", legacy: "Shazeuscode (Dev)" }
-      : { current: "shazeuscode", legacy: "Shazeuscode (Alpha)" };
+      : { current: "shazeuscode-v2", legacy: "Shazeuscode (Alpha)" };
     const destinationPath = path.join(input.appDataDirectory, names.current);
     const legacyPath = path.join(input.appDataDirectory, names.legacy);
     const inspect = (resourcePath: string) =>

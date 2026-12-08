@@ -16,7 +16,7 @@ const maxBundleBytes = 20 * 1024 * 1024;
 const maxFileBytes = 2 * 1024 * 1024;
 const reservedFilename = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/iu;
 
-export function isSkillSlug(value: string): boolean {
+function isSkillSlug(value: string): boolean {
   return value.length <= 180 && slugPattern.test(value);
 }
 
@@ -150,7 +150,7 @@ async function unpackSkill(bytes: Uint8Array<ArrayBuffer>) {
   }
 }
 
-export function skillsDirectory(home: string, target: DesktopSkillTarget): string {
+function skillsDirectory(home: string, target: DesktopSkillTarget): string {
   return NodePath.join(home, target === "codex" ? ".agents" : ".claude", "skills");
 }
 
