@@ -1,5 +1,6 @@
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { WorkLogDetails, WorkLogRow } from "./WorkLog";
+import { ScrollArea } from "../ui/scroll-area";
 import {
   getQuestionAnswerPreview,
   getQuestionAnswerText,
@@ -984,16 +985,27 @@ function McpStartupWarningRow({
       }
     >
       {detail !== null ? (
-        <div id={`${id}-detail`} hidden={!expanded}>
+        <div
+          id={`${id}-detail`}
+          hidden={!expanded}
+          onClick={stopRowToggle}
+          onPointerDown={stopRowToggle}
+        >
           {expanded ? (
-            <WorkLogDetails>
+            <ScrollArea
+              chainVerticalScroll
+              observeContent
+              radius="none"
+              viewportLabelledBy={`${id}-label`}
+              className="ms-7 h-auto max-h-96 w-auto cursor-auto select-text"
+            >
               <pre
-                className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground wrap-anywhere"
+                className="mx-0.5 my-1 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground wrap-anywhere"
                 data-work-log-output=""
               >
                 {detail}
               </pre>
-            </WorkLogDetails>
+            </ScrollArea>
           ) : null}
         </div>
       ) : null}

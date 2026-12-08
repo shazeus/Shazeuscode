@@ -30,6 +30,7 @@ function ScrollArea({
   observeContent = false,
   radius = "inherit",
   viewportTabIndex,
+  viewportLabelledBy,
   focusRing = true,
   ...props
 }: ScrollAreaPrimitive.Root.Props & {
@@ -41,6 +42,7 @@ function ScrollArea({
   observeContent?: boolean;
   radius?: "inherit" | "none";
   viewportTabIndex?: number;
+  viewportLabelledBy?: string;
   /**
    * Off for a pane whose own contents take the keys, where a ring would only outline the
    * whole pane, clipped at its edges. Such a pane is then no Tab stop either, so Tab never
@@ -58,6 +60,8 @@ function ScrollArea({
       {...props}
     >
       <ScrollAreaPrimitive.Viewport
+        aria-labelledby={viewportLabelledBy}
+        role={viewportLabelledBy ? "region" : undefined}
         {...(viewportTabIndex === undefined
           ? focusRing
             ? {}

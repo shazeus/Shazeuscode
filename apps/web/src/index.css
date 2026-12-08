@@ -1723,7 +1723,7 @@ html:is([data-theme-id="grove"], [data-theme-id="iris"])
 /* Keep the photograph fixed while the sidebar slides or resizes. */
 html[data-scode-local-wallpaper]:not([data-scode-photo-wallpaper="hidden"]) [data-scode-workspace] {
   --scode-theme-photo: var(--scode-local-wallpaper-image);
-  --scode-theme-photo-position: center;
+  --scode-theme-photo-position: var(--scode-local-wallpaper-position, center);
 }
 
 html:not([data-scode-photo-wallpaper="hidden"]):is(

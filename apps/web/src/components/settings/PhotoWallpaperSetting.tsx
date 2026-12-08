@@ -1,11 +1,16 @@
 import { useLocale } from "gt-react";
 import { Trash2Icon, UploadIcon } from "lucide-react";
-import { useId, useRef, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { observeResize } from "../../lib/observeResize";
 import {
+  DEFAULT_LOCAL_WALLPAPER_POSITION,
+  formatLocalWallpaperPosition,
   getLocalWallpaperSnapshot,
   LOCAL_WALLPAPER_FILE_TYPES,
+  type LocalWallpaperPosition,
   setLocalWallpaper,
+  setLocalWallpaperPosition,
   subscribeLocalWallpaper,
 } from "../../localWallpaper";
 import {
@@ -95,7 +100,7 @@ export function LocalWallpaperSetting() {
   const intensityId = useId();
   const input = useRef<HTMLInputElement>(null);
   const choose = useRef<HTMLButtonElement>(null);
-  const { url, status, error } = useSyncExternalStore(
+  const { url, position, status, error } = useSyncExternalStore(
     subscribeLocalWallpaper,
     getLocalWallpaperSnapshot,
     getLocalWallpaperSnapshot,
@@ -110,7 +115,12 @@ export function LocalWallpaperSetting() {
     >
       <div className="flex flex-wrap items-center gap-3">
         {url ? (
-          <img alt="" className="aspect-video w-24 shrink-0 rounded-md object-cover" src={url} />
+          <img
+            alt=""
+            className="aspect-video w-24 shrink-0 rounded-md object-cover"
+            src={url}
+            style={{ objectPosition: formatLocalWallpaperPosition(position) }}
+          />
         ) : null}
         <div className="min-w-40 flex-1">
           <h4 className="text-sm font-medium text-foreground" id={titleId}>
@@ -168,18 +178,21 @@ export function LocalWallpaperSetting() {
         </div>
       </div>
       {url ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
-          <span className="text-xs font-medium text-muted-foreground" id={intensityId}>
-            {copy.wallpaper}
-          </span>
-          <div className="w-36">
-            <PhotoWallpaperLevelSelect
-              labelId={intensityId}
-              onChange={setPreference}
-              preference={preference}
-            />
+        <>
+          <LocalWallpaperCrop available={available} key={url} position={position} url={url} />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+            <span className="text-xs font-medium text-muted-foreground" id={intensityId}>
+              {copy.wallpaper}
+            </span>
+            <div className="w-36">
+              <PhotoWallpaperLevelSelect
+                labelId={intensityId}
+                onChange={setPreference}
+                preference={preference}
+              />
+            </div>
           </div>
-        </div>
+        </>
       ) : null}
       {status === "saving" ? (
         <p className="text-xs text-muted-foreground" role="status">
@@ -192,6 +205,109 @@ export function LocalWallpaperSetting() {
         </p>
       ) : null}
     </section>
+  );
+}
+
+function LocalWallpaperCrop({
+  available,
+  position,
+  url,
+}: {
+  available: boolean;
+  position: LocalWallpaperPosition;
+  url: string;
+}) {
+  const copy = getThemeGalleryCopy(useLocale());
+  const [draft, setDraft] = useState<LocalWallpaperPosition | null>(null);
+  const [aspectRatio, setAspectRatio] = useState(16 / 9);
+  const preview = draft ?? position;
+  const changed = preview.x !== position.x || preview.y !== position.y;
+  const centered =
+    preview.x === DEFAULT_LOCAL_WALLPAPER_POSITION.x &&
+    preview.y === DEFAULT_LOCAL_WALLPAPER_POSITION.y;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Observe the workspace DOM so the crop preview follows its aspect ratio as the window resizes.
+  useEffect(() => {
+    const workspace = document.querySelector("[data-scode-workspace]") ?? document.documentElement;
+    return observeResize(workspace, ([entry]) => {
+      const width = entry?.contentRect.width || document.documentElement.clientWidth;
+      const height = entry?.contentRect.height || document.documentElement.clientHeight;
+      if (width && height) setAspectRatio(width / height);
+    });
+  }, []);
+
+  return (
+    <details className="border-t border-border/60 pt-1.5">
+      <summary className="-mx-1 w-fit cursor-pointer rounded-sm px-1 py-2 text-xs font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:py-3.5">
+        {copy.adjustLocalWallpaperCrop}
+      </summary>
+      <div className="mt-3 grid items-center gap-3 @min-[28rem]/theme-library:grid-cols-[auto_minmax(0,1fr)]">
+        <figure
+          aria-label={copy.localWallpaperCropPreview}
+          className="relative mx-auto max-w-full overflow-hidden rounded-md bg-muted"
+          style={{ aspectRatio, width: Math.min(224, 144 * aspectRatio) }}
+        >
+          <img
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+            src={url}
+            style={{ objectPosition: formatLocalWallpaperPosition(preview) }}
+          />
+        </figure>
+        <div className="grid min-w-0 gap-2">
+          <label className="grid gap-0.5 text-xs text-muted-foreground">
+            {copy.localWallpaperCropHorizontal}
+            <input
+              className="h-7 w-full accent-primary"
+              disabled={!available}
+              max={100}
+              min={0}
+              onChange={(event) => setDraft({ ...preview, x: event.currentTarget.valueAsNumber })}
+              type="range"
+              value={preview.x}
+            />
+          </label>
+          <label className="grid gap-0.5 text-xs text-muted-foreground">
+            {copy.localWallpaperCropVertical}
+            <input
+              className="h-7 w-full accent-primary"
+              disabled={!available}
+              max={100}
+              min={0}
+              onChange={(event) => setDraft({ ...preview, y: event.currentTarget.valueAsNumber })}
+              type="range"
+              value={preview.y}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              aria-disabled={centered || !available}
+              onClick={() => {
+                if (!centered && available) setDraft(DEFAULT_LOCAL_WALLPAPER_POSITION);
+              }}
+              size="sm-touch"
+              variant="ghost"
+            >
+              {copy.centerLocalWallpaperCrop}
+            </Button>
+            <Button
+              aria-disabled={!changed || !available}
+              onClick={() => {
+                if (changed && available) {
+                  void setLocalWallpaperPosition(url, preview).then((saved) => {
+                    if (saved) setDraft(null);
+                  });
+                }
+              }}
+              size="sm-touch"
+              variant="outline"
+            >
+              {copy.saveLocalWallpaperCrop}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </details>
   );
 }
 

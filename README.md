@@ -32,7 +32,7 @@ To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and e
 
 The theme photographs are used under the [Pexels license](https://www.pexels.com/license/).
 
-In **Settings → Appearance → Personal wallpaper**, choose a JPEG, PNG, or WebP to use as the chat background with your current palette. The app stores an optimized copy in the local app or browser profile. **Remove photo** restores the background that comes with your theme.
+In **Settings → Appearance → Personal wallpaper**, choose a JPEG, PNG, or WebP to use as the chat background with your current palette. Use **Adjust crop** to preview and save the photo’s focus within the workspace. The app stores the optimized photo and its crop in the local app or browser profile. **Remove photo** restores the background that comes with your theme.
 
 Open a photo theme’s **Chat** preview to try a different wallpaper intensity. Select **Save on this device** to use that intensity across photo themes.
 

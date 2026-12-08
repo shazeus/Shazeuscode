@@ -151,6 +151,7 @@ function SkillMarketDialog({
   const restoreCategoryFocus = useRef(false);
   const favoritesFilter = useRef<HTMLButtonElement>(null);
   const listScroll = useRef<HTMLDivElement>(null);
+  const revealFocusSlug = useRef<string | null>(null);
   const selectedTrigger = useRef<HTMLButtonElement | null>(null);
   const installInFlight = useRef(false);
   const refreshAfterInstall = useRef(false);
@@ -219,6 +220,22 @@ function SkillMarketDialog({
     }
   }, [selected]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Continue from the first newly rendered result after paging.
+  useLayoutEffect(() => {
+    const slug = revealFocusSlug.current;
+    if (slug === null) return;
+    revealFocusSlug.current = null;
+    const card = listScroll.current?.querySelector<HTMLButtonElement>(
+      `[data-skill-market-slug="${CSS.escape(slug)}"]`,
+    );
+    if (card) {
+      card.focus();
+    } else if (document.activeElement === document.body) {
+      searchInput.current?.focus();
+    }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A larger page mounts the next skill button.
+  }, [visible]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Restore focus when a localized category menu replaces its previous options.
   useLayoutEffect(() => {
     if (restoreCategoryFocus.current) {
@@ -285,8 +302,16 @@ function SkillMarketDialog({
   }
 
   function resetPage() {
+    revealFocusSlug.current = null;
     setVisible(pageSize);
     listScroll.current?.scrollTo({ top: 0 });
+  }
+
+  function showMore() {
+    const firstNew = filtered[visible];
+    if (!firstNew) return;
+    revealFocusSlug.current = firstNew.slug;
+    setVisible(visible + pageSize);
   }
 
   function clearSearch() {
@@ -612,10 +637,7 @@ function SkillMarketDialog({
                 </ul>
                 {filtered.length > visible && (
                   <div className="flex justify-center pb-5">
-                    <Button
-                      variant="outline"
-                      onClick={() => setVisible((count) => count + pageSize)}
-                    >
+                    <Button variant="outline" onClick={showMore}>
                       {copy.more}
                     </Button>
                   </div>
@@ -766,6 +788,7 @@ function SkillCard({
     <li className="relative min-w-0">
       <button
         type="button"
+        data-skill-market-slug={item.slug}
         className="group flex h-full min-h-24 w-full cursor-pointer flex-col items-start justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-3 text-start text-card-foreground outline-none hover:border-primary/55 hover:bg-accent/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         onClick={(event) => onSelect(event.currentTarget)}
       >

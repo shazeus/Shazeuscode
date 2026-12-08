@@ -2,6 +2,7 @@ import {
   IMAGE_DIMENSIONS_HEADER_BYTES,
   readImageDimensions,
 } from "@t3tools/shared/imageDimensions";
+import { randomUUID } from "./lib/utils";
 
 const fileTypes = ["image/jpeg", "image/png", "image/webp"];
 export const LOCAL_WALLPAPER_FILE_TYPES = fileTypes.join(",");
@@ -10,20 +11,72 @@ const databaseName = "shazeuscode:local-wallpaper";
 const storeName = "images";
 const imageKey = "workspace";
 const imageVariable = "--scode-local-wallpaper-image";
+const positionVariable = "--scode-local-wallpaper-position";
 const maxFileBytes = 32 * 1024 * 1024;
 const maxInputPixels = 64_000_000;
 const maxOutputPixels = 3840 * 2160;
 const maxOutputEdge = 3840;
 
+export type LocalWallpaperPosition = { readonly x: number; readonly y: number };
+export const DEFAULT_LOCAL_WALLPAPER_POSITION = { x: 50, y: 50 } as const;
+
+type SavedWallpaper = {
+  readonly image: Blob;
+  readonly imageId: string | null;
+  readonly position: LocalWallpaperPosition;
+};
+
 type WallpaperSnapshot = {
   readonly url: string | null;
+  readonly imageId: string | null;
+  readonly position: LocalWallpaperPosition;
   readonly status: "loading" | "ready" | "saving";
   readonly error?: "image" | "storage";
 };
 
-let current: WallpaperSnapshot = { url: null, status: "loading" };
+let current: WallpaperSnapshot = {
+  url: null,
+  imageId: null,
+  position: DEFAULT_LOCAL_WALLPAPER_POSITION,
+  status: "loading",
+};
 let restoring: Promise<void> | undefined;
 const listeners = new Set<() => void>();
+
+export function formatLocalWallpaperPosition({ x, y }: LocalWallpaperPosition): string {
+  return `${x}% ${y}%`;
+}
+
+function normalizeCoordinate(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, Math.round(value)))
+    : 50;
+}
+
+function readSavedWallpaper(value: unknown): SavedWallpaper | null {
+  if (value instanceof Blob && value.type === "image/webp") {
+    return { image: value, imageId: null, position: DEFAULT_LOCAL_WALLPAPER_POSITION };
+  }
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("image" in value) ||
+    !(value.image instanceof Blob) ||
+    value.image.type !== "image/webp"
+  ) {
+    return null;
+  }
+  const position = "position" in value ? value.position : null;
+  const coordinates = position !== null && typeof position === "object" ? position : {};
+  return {
+    image: value.image,
+    imageId: "imageId" in value && typeof value.imageId === "string" ? value.imageId : null,
+    position: {
+      x: normalizeCoordinate("x" in coordinates ? coordinates.x : undefined),
+      y: normalizeCoordinate("y" in coordinates ? coordinates.y : undefined),
+    },
+  };
+}
 
 function update(next: WallpaperSnapshot): void {
   const previousUrl = current.url;
@@ -110,33 +163,68 @@ async function prepareWallpaper(file: File): Promise<Blob> {
   }
 }
 
-/** The saved wallpaper is an encoded image in this browser profile's local storage database. */
+/** The saved wallpaper stays in this browser profile's local database. */
 export async function setLocalWallpaper(file: File | null): Promise<boolean> {
   if (current.status !== "ready") return false;
-  const previousUrl = current.url;
-  update({ url: previousUrl, status: "saving" });
+  const { url, imageId, position } = current;
+  const previous = { url, imageId, position };
+  update({ ...previous, status: "saving" });
 
   let image: Blob | null;
   try {
     image = file ? await prepareWallpaper(file) : null;
   } catch {
-    update({ url: previousUrl, status: "ready", error: "image" });
+    update({ ...previous, status: "ready", error: "image" });
     return false;
   }
 
-  let url: string | null = null;
+  let nextUrl: string | null = null;
   try {
+    const nextPosition = DEFAULT_LOCAL_WALLPAPER_POSITION;
+    const nextImageId = image ? randomUUID() : null;
     if (image) {
-      url = URL.createObjectURL(image);
-      await withImageStore("readwrite", (store) => store.put(image, imageKey));
+      nextUrl = URL.createObjectURL(image);
+      const record: SavedWallpaper = { image, imageId: nextImageId, position: nextPosition };
+      await withImageStore("readwrite", (store) => store.put(record, imageKey));
     } else {
       await withImageStore("readwrite", (store) => store.delete(imageKey));
     }
-    update({ url, status: "ready" });
+    update({ url: nextUrl, imageId: nextImageId, position: nextPosition, status: "ready" });
     return true;
   } catch {
-    if (url) URL.revokeObjectURL(url);
-    update({ url: previousUrl, status: "ready", error: "storage" });
+    if (nextUrl) URL.revokeObjectURL(nextUrl);
+    update({ ...previous, status: "ready", error: "storage" });
+    return false;
+  }
+}
+
+export async function setLocalWallpaperPosition(
+  url: string,
+  position: LocalWallpaperPosition,
+): Promise<boolean> {
+  if (current.status !== "ready" || current.url !== url) return false;
+  const { imageId, position: previousPosition } = current;
+  const normalized = { x: normalizeCoordinate(position.x), y: normalizeCoordinate(position.y) };
+  update({ url, imageId, position: previousPosition, status: "saving" });
+
+  try {
+    let written = false;
+    await withImageStore<unknown>("readwrite", (store) => {
+      const request = store.get(imageKey);
+      request.addEventListener("success", () => {
+        const record = readSavedWallpaper(request.result);
+        // A different window may have replaced or removed the image while this one was open.
+        if (!record || record.imageId !== imageId) return;
+        store.put({ ...record, position: normalized }, imageKey);
+        written = true;
+      });
+      return request;
+    });
+    if (!written) throw new Error("Wallpaper changed while editing its position.");
+    update({ url, imageId, position: normalized, status: "ready" });
+    return true;
+  } catch {
+    update({ url, imageId, position: previousPosition, status: "ready", error: "storage" });
     return false;
   }
 }
@@ -145,24 +233,32 @@ export function startLocalWallpaper(root: HTMLElement): () => void {
   const apply = () => {
     if (current.url) {
       root.style.setProperty(imageVariable, `url("${current.url}")`);
+      root.style.setProperty(positionVariable, formatLocalWallpaperPosition(current.position));
       root.dataset.scodeLocalWallpaper = "";
     } else {
       root.style.removeProperty(imageVariable);
+      root.style.removeProperty(positionVariable);
       delete root.dataset.scodeLocalWallpaper;
     }
   };
   const unsubscribe = subscribeLocalWallpaper(apply);
   apply();
   if (!restoring && current.status !== "saving") {
-    update({ url: current.url, status: "loading" });
+    const { url, imageId, position } = current;
+    const previous = { url, imageId, position };
+    update({ ...previous, status: "loading" });
     restoring = withImageStore<unknown>("readonly", (store) => store.get(imageKey))
-      .then((image) => {
-        const url =
-          image instanceof Blob && image.type === "image/webp" ? URL.createObjectURL(image) : null;
-        update({ url, status: "ready" });
+      .then((value) => {
+        const record = readSavedWallpaper(value);
+        update({
+          url: record ? URL.createObjectURL(record.image) : null,
+          imageId: record?.imageId ?? null,
+          position: record?.position ?? DEFAULT_LOCAL_WALLPAPER_POSITION,
+          status: "ready",
+        });
       })
       .catch(() => {
-        update({ url: current.url, status: "ready", error: "storage" });
+        update({ ...previous, status: "ready", error: "storage" });
       })
       .finally(() => {
         restoring = undefined;
@@ -171,6 +267,7 @@ export function startLocalWallpaper(root: HTMLElement): () => void {
   return () => {
     unsubscribe();
     root.style.removeProperty(imageVariable);
+    root.style.removeProperty(positionVariable);
     delete root.dataset.scodeLocalWallpaper;
   };
 }
