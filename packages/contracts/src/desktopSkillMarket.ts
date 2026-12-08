@@ -1,0 +1,26 @@
+import * as Schema from "effect/Schema";
+
+export const DesktopSkillTarget = Schema.Literals(["codex", "claude"]);
+export type DesktopSkillTarget = typeof DesktopSkillTarget.Type;
+
+export const DesktopSkillMarketEntry = Schema.Struct({
+  slug: Schema.String,
+  title: Schema.String,
+  publisherAndCategory: Schema.String,
+  keywords: Schema.String,
+});
+export type DesktopSkillMarketEntry = typeof DesktopSkillMarketEntry.Type;
+
+export const DesktopSkillMarketResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literals(["installed", "exists"]),
+    folder: Schema.String,
+  }),
+  Schema.Struct({ status: Schema.Literal("failed") }),
+]);
+export type DesktopSkillMarketResult = typeof DesktopSkillMarketResult.Type;
+
+export interface DesktopSkillMarket {
+  list: (locale: "en" | "tr") => Promise<readonly DesktopSkillMarketEntry[]>;
+  install: (slug: string, target: DesktopSkillTarget) => Promise<DesktopSkillMarketResult>;
+}

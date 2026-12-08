@@ -1,7 +1,29 @@
 # Shazeuscode
 
-Shazeuscode is a desktop workspace for coding agents, built by [Shazeus](https://www.shazeus.com/). It is in active development.
+Shazeuscode is a desktop workspace for coding agents, built by [Shazeus](https://www.shazeus.com/).
 
-Shazeuscode is an independent project based on the MIT-licensed [T3 Code](https://github.com/pingdotgg/t3code) source at [`f1217dbc`](https://github.com/pingdotgg/t3code/commit/f1217dbc0511470b11f35fe09ec06789868e1ba9). T3 Code was created by T3 Tools, Inc. Shazeuscode is unaffiliated with T3 Tools, Inc.
+Shazeuscode is an independent project based on the MIT-licensed [T3 Code](https://github.com/pingdotgg/t3code) source at [`f1217dbc`](https://github.com/pingdotgg/t3code/commit/f1217dbc0511470b11f35fe09ec06789868e1ba9). T3 Code was created by T3 Tools, Inc. Shazeuscode is unaffiliated with T3 Tools, Inc. See [LICENSE](LICENSE) for the original license and copyright notice.
 
-See [LICENSE](LICENSE) for the original license and copyright notice.
+## Skill Market
+
+Open **Skill Market** in the desktop sidebar to search [Shazeus's published skills](https://www.shazeus.com/en/skills). Pick Codex or Claude Code and install the skill's pinned package into your local user skills directory. Review its details on Shazeus before installing.
+
+| Agent       | Skills directory   |
+| ----------- | ------------------ |
+| Codex       | `~/.agents/skills` |
+| Claude Code | `~/.claude/skills` |
+
+An installation copies the package files and preserves existing skills at the same path.
+
+## Run from source
+
+Use Node.js 26.14.0 and pnpm 12.26.0.
+
+```sh
+pnpm --filter '@t3tools/desktop...' --filter '@t3tools/web...' --filter 't3...' --filter '@t3tools/scripts...' --include-workspace-root install --frozen-lockfile
+pnpm exec vp run dev:desktop --home-dir .t3 --no-seed
+```
+
+Keep the development command running while you edit. The renderer reloads changes through Vite. Restart the desktop process when you need to reload main-process code or a changed preload bridge.
+
+The `upstream` remote can point to `https://github.com/pingdotgg/t3code.git` for comparison. The upstream repository's optional `.repos` reference copies are omitted from this source snapshot.
