@@ -1487,13 +1487,33 @@ html[data-theme-id="t3-chat"] [data-app-sidebar] {
 }
 
 :is(html[data-theme-id="scode-obsidyen"], [data-theme-library-card="scode-obsidyen"]) {
-  --scode-theme-photo: url("/themes/obsidyen.webp");
-  --scode-theme-photo-position: 49% 58%;
+  --scode-theme-photo: url("/themes/obsidyen-coast.webp");
+  --scode-theme-photo-position: 53% 53%;
 }
 
 :is(html[data-theme-id="scode-lagun"], [data-theme-library-card="scode-lagun"]) {
-  --scode-theme-photo: url("/themes/lagun-night.webp");
-  --scode-theme-photo-position: 50% 55%;
+  --scode-theme-photo: url("/themes/lagun-dawn.webp");
+  --scode-theme-photo-position: 66% 51%;
+}
+
+:is(html[data-theme-id="scode-sis"], [data-theme-library-card="scode-sis"]) {
+  --scode-theme-photo: url("/themes/sis.webp");
+  --scode-theme-photo-position: 59% 50%;
+}
+
+:is(html[data-theme-id="scode-kum"], [data-theme-library-card="scode-kum"]) {
+  --scode-theme-photo: url("/themes/kum.webp");
+  --scode-theme-photo-position: 64% 41%;
+}
+
+:is(html[data-theme-id="scode-kiyi"], [data-theme-library-card="scode-kiyi"]) {
+  --scode-theme-photo: url("/themes/kiyi.webp");
+  --scode-theme-photo-position: 55% 56%;
+}
+
+:is(html[data-theme-id="scode-ufuk"], [data-theme-library-card="scode-ufuk"]) {
+  --scode-theme-photo: url("/themes/ufuk.webp");
+  --scode-theme-photo-position: 52% 54%;
 }
 
 html[data-theme-id="grove"] {
@@ -1511,132 +1531,176 @@ html:is([data-theme-id="grove"], [data-theme-id="iris"])
   isolation: isolate;
 }
 
-/* The canvas spans both panes and stays the same size through sidebar transitions. */
-html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
+/* Keep the photograph fixed while the sidebar slides or resizes. */
+html:is(
+    [data-theme-id="scode-obsidyen"],
+    [data-theme-id="scode-lagun"],
+    [data-theme-id="scode-sis"],
+    [data-theme-id="scode-kum"],
+    [data-theme-id="scode-kiyi"],
+    [data-theme-id="scode-ufuk"]
+  )
   [data-scode-workspace]:has([data-scode-wallpaper]) {
-  --scode-wallpaper-center: 88%;
-  --scode-wallpaper-edge: 76%;
+  --scode-wallpaper-center: 67%;
   position: relative;
   isolation: isolate;
-}
 
-html.dark:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-  [data-scode-workspace]:has([data-scode-wallpaper="draft"]) {
-  --scode-wallpaper-center: 71%;
-  --scode-wallpaper-edge: 28%;
-}
+  @variant dark {
+    --scode-wallpaper-center: 52%;
+  }
 
-html.dark[data-theme-id="scode-lagun"] [data-scode-workspace]:has([data-scode-wallpaper="draft"]) {
-  --scode-wallpaper-center: 39%;
-  --scode-wallpaper-edge: 9%;
-}
+  &:has([data-scode-wallpaper="draft"]) {
+    --scode-wallpaper-center: 40%;
 
-html:not(.dark):is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-  [data-scode-workspace]:has([data-scode-wallpaper="draft"]) {
-  --scode-wallpaper-edge: 59%;
-}
-
-html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-  [data-scode-workspace]:has([data-scode-wallpaper])::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(
-      to bottom in oklab,
-      color-mix(in oklab, var(--background) 82%, transparent),
-      transparent 29%,
-      transparent 73%,
-      color-mix(in oklab, var(--background) 72%, transparent)
-    ),
-    radial-gradient(
-      ellipse at 51% 51%,
-      color-mix(in srgb, var(--background) var(--scode-wallpaper-center), transparent) 16%,
-      color-mix(in srgb, var(--background) var(--scode-wallpaper-edge), transparent) 100%
-    ),
-    var(--scode-theme-photo) var(--scode-theme-photo-position) / cover no-repeat;
-}
-
-html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-  [data-scode-workspace]
-  :is(
-    [data-slot="sidebar-inset"]:has([data-scode-wallpaper]),
-    [data-scode-chat-surface],
-    [data-scode-wallpaper]
-  ) {
-  background-color: transparent;
-}
-
-html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-  [data-scode-wallpaper="draft"]
-  ~ [data-chat-composer-overlay]
-  [data-slot="composer-context-strip"] {
-  background: transparent;
-  backdrop-filter: none;
-}
-
-@media not (prefers-reduced-transparency: reduce) {
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-      [data-scode-workspace]:has([data-scode-wallpaper])
-      [data-app-sidebar]
-      [data-slot="sidebar-inner"] {
-      position: relative;
-      isolation: isolate;
-      border-radius: 0 0.75rem 0.75rem 0;
-      background: transparent;
-    }
-
-    html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-      [data-scode-workspace]:has([data-scode-wallpaper])
-      [data-app-sidebar]
-      [data-slot="sidebar-inner"]::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      border-radius: inherit;
-      background: linear-gradient(
-        to right in oklab,
-        color-mix(in oklab, var(--sidebar) 71%, transparent),
-        color-mix(in oklab, var(--sidebar) 49%, transparent)
-      );
-      -webkit-backdrop-filter: blur(16px) saturate(116%);
-      backdrop-filter: blur(16px) saturate(116%);
-    }
-
-    html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-      [data-scode-workspace]:has([data-scode-wallpaper])
-      [data-app-sidebar]
-      [data-slot="sidebar-inner"]::after {
-      content: "";
-      position: absolute;
-      inset: 0 0 0 auto;
-      width: 0.9rem;
-      z-index: -1;
-      pointer-events: none;
-      border-radius: inherit;
-      -webkit-mask-image: linear-gradient(to right, transparent, #000 70%);
-      mask-image: linear-gradient(to right, transparent, #000 70%);
-      backdrop-filter: url("#scode-sidebar-refraction") blur(2px);
-      box-shadow:
-        inset -1px 0 color-mix(in oklab, var(--sidebar-foreground) 30%, transparent),
-        inset -9px 0 14px -10px var(--sidebar-foreground),
-        inset 0 1px color-mix(in oklab, var(--sidebar-foreground) 18%, transparent);
+    @variant dark {
+      --scode-wallpaper-center: 27%;
     }
   }
-}
 
-@media (prefers-reduced-transparency: reduce) {
-  html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
+  &::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(
+        to bottom in oklab,
+        color-mix(in srgb, var(--background) 15%, transparent),
+        transparent 26%,
+        transparent 76%,
+        color-mix(in srgb, var(--background) 40%, transparent)
+      ),
+      radial-gradient(
+        ellipse at 55% 53%,
+        color-mix(in srgb, var(--background) var(--scode-wallpaper-center), transparent) 14%,
+        transparent 81%
+      ),
+      var(--scode-theme-photo) var(--scode-theme-photo-position) / cover no-repeat;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: scode-wallpaper-enter 800ms cubic-bezier(0.22, 0.72, 0.24, 1) both;
+    }
+  }
+
+  &
+    :is(
+      [data-slot="sidebar-inset"]:has([data-scode-wallpaper]),
+      [data-scode-chat-surface],
+      [data-scode-wallpaper]
+    ) {
+    background-color: transparent;
+  }
+
+  & [data-scode-wallpaper] {
+    & [data-assistant-message-bubble] {
+      @apply w-fit min-w-0 max-w-full rounded-2xl rounded-bl-md px-4 py-3 shadow-xs ring-1 ring-border/60 ring-inset;
+      background-color: color-mix(in oklab, var(--card) 66%, var(--color-slate-200));
+
+      @variant dark {
+        background-color: color-mix(in oklab, var(--card) 56%, var(--color-slate-700));
+      }
+
+      & .chat-markdown {
+        color: var(--contrast-card-foreground);
+      }
+    }
+
+    &
+      :is(
+        [data-timeline-row-kind="event"],
+        [data-timeline-row-kind="work"],
+        [data-timeline-row-kind="work-toggle"],
+        [data-timeline-row-kind="work-live"],
+        [data-timeline-row-kind="thinking"],
+        [data-timeline-row-kind="working"],
+        [data-timeline-row-kind="context-compaction"],
+        [data-timeline-row-kind="turn-fold"],
+        [data-timeline-row-kind="attempt-fold"]
+      )
+      > :first-child {
+      @apply rounded-lg bg-card px-2;
+    }
+
+    & [data-timeline-row-kind="event"] > :first-child {
+      @apply py-1;
+    }
+
+    & [data-message-actions] {
+      @apply w-fit rounded-lg bg-card px-2;
+    }
+  }
+
+  &
     [data-scode-wallpaper="draft"]
     ~ [data-chat-composer-overlay]
     [data-slot="composer-context-strip"] {
-    border-radius: 0 0 0.75rem 0.75rem;
-    background: var(--background);
+    background: transparent;
+    backdrop-filter: none;
+
+    @media (prefers-reduced-transparency: reduce) {
+      border-radius: 0 0 0.75rem 0.75rem;
+      background: var(--background);
+    }
+  }
+
+  @media not (prefers-reduced-transparency: reduce) {
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      & [data-app-sidebar] [data-slot="sidebar-inner"] {
+        --scode-glass-color: var(--sidebar);
+        --scode-glass-opacity: 52%;
+        --scode-glass-blur: 12px;
+        --scode-glass-divider: inset -1px 0
+          color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
+        background: transparent;
+      }
+
+      & :is([data-chat-header], [data-scode-home-header]) {
+        --scode-glass-color: var(--toolbar-background);
+        --scode-glass-opacity: 56%;
+        --scode-glass-blur: 8px;
+        --scode-glass-divider: inset 0 -1px
+          color-mix(in srgb, var(--toolbar-foreground) 10%, transparent);
+        background-color: transparent;
+      }
+
+      &
+        :is(
+          [data-app-sidebar] [data-slot="sidebar-inner"],
+          [data-chat-header],
+          [data-scode-home-header]
+        ) {
+        position: relative;
+        isolation: isolate;
+
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          background: color-mix(
+            in srgb,
+            var(--scode-glass-color) var(--scode-glass-opacity),
+            transparent
+          );
+          -webkit-backdrop-filter: blur(var(--scode-glass-blur));
+          backdrop-filter: blur(var(--scode-glass-blur));
+          box-shadow: var(--scode-glass-divider);
+        }
+      }
+
+      & [data-app-sidebar] [data-slot="sidebar-inner"]::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 0.5rem;
+        z-index: -1;
+        pointer-events: none;
+        mask-image: linear-gradient(to right, transparent, #000 85%);
+        backdrop-filter: url("#scode-sidebar-refraction") blur(2px);
+      }
+    }
   }
 }
 
@@ -1662,11 +1726,6 @@ html:is([data-theme-id="grove"], [data-theme-id="iris"])
     [data-slot="sidebar-inner"]::after {
     animation: scode-theme-art-enter 1400ms cubic-bezier(0.22, 0.72, 0.24, 1) both;
   }
-
-  html:is([data-theme-id="scode-obsidyen"], [data-theme-id="scode-lagun"])
-    [data-scode-workspace]:has([data-scode-wallpaper])::before {
-    animation: scode-wallpaper-enter 800ms cubic-bezier(0.22, 0.72, 0.24, 1) both;
-  }
 }
 
 @keyframes scode-theme-art-enter {
@@ -1682,10 +1741,17 @@ html:is([data-theme-id="grove"], [data-theme-id="iris"])
   }
 }
 
-:is([data-theme-library-card="scode-obsidyen"], [data-theme-library-card="scode-lagun"])
+:is(
+    [data-theme-library-card="scode-obsidyen"],
+    [data-theme-library-card="scode-lagun"],
+    [data-theme-library-card="scode-sis"],
+    [data-theme-library-card="scode-kum"],
+    [data-theme-library-card="scode-kiyi"],
+    [data-theme-library-card="scode-ufuk"]
+  )
   [data-theme-library-preview] {
   background:
-    linear-gradient(transparent, var(--card)),
+    linear-gradient(transparent 50%, color-mix(in srgb, var(--card) 70%, transparent)),
     var(--scode-theme-photo) var(--scode-theme-photo-position) / cover no-repeat;
 }
 

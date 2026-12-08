@@ -905,6 +905,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const floatActions = row.groupedWithNext === true && !coarsePointer;
   const messageActions = (
     <div
+      data-message-actions=""
       className={cn(
         "flex items-center justify-end gap-x-2 gap-y-0.5",
         floatActions ? "flex-wrap" : "shrink-0",

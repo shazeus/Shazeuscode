@@ -23,8 +23,14 @@ To use NVIDIA NIM, choose **NVIDIA NIM** in **Providers → Add provider** and e
 
 ## Theme photos
 
-- Scode Obsidyen uses a public-domain photograph of Kīlauea from the U.S. Geological Survey. [Photo source](https://www.usgs.gov/media/images/lava-flowing-lava-lake-night)
-- Scode Lagün uses Francesco Ungaro's photograph of a mountain lake at night. [Photo source](https://www.pexels.com/photo/lake-near-mountain-under-blue-night-sky-7348417/) [Pexels license](https://www.pexels.com/license/)
+- Scode Obsidyen uses Raul Ling's photograph of Iceland's black-sand coast. [Photo source](https://www.pexels.com/photo/dramatic-icelandic-coastline-with-black-sand-beach-32202560/)
+- Scode Lagün uses eberhard grossgasteiger's photograph of a mountain lake at dawn. [Photo source](https://www.pexels.com/photo/serene-mountain-lake-reflection-at-dawn-29609552/)
+- Scode Sis uses Barnabas Davoti's photograph of fog over an evergreen forest. [Photo source](https://www.pexels.com/photo/photo-of-green-trees-on-a-foggy-day-8976249/)
+- Scode Kum uses 光曦 刘's photograph of sand dunes at sunset. [Photo source](https://www.pexels.com/photo/sand-dunes-in-desert-landscape-16908874/)
+- Scode Kıyı uses JJ Perks's photograph of Durdle Door on the Jurassic Coast. [Photo source](https://www.pexels.com/photo/bay-with-orange-seashore-under-white-and-gray-clouds-8567869/)
+- Scode Ufuk uses Eking Talampas's photograph of hills under a sunset sky. [Photo source](https://images.pexels.com/photos/11749885/pexels-photo-11749885.jpeg)
+
+The theme photographs are used under the [Pexels license](https://www.pexels.com/license/).
 
 ## Mobile development
 

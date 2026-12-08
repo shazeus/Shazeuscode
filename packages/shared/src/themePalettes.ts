@@ -8,6 +8,10 @@ export const BUILT_IN_THEME_IDS = [
   "scode-sari",
   "scode-obsidyen",
   "scode-lagun",
+  "scode-sis",
+  "scode-kum",
+  "scode-kiyi",
+  "scode-ufuk",
 ] as const;
 
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
@@ -485,8 +489,12 @@ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   OCEAN_THEME,
   EMBER_THEME,
   IRIS_THEME,
-  scodeTheme("scode-obsidyen", "Scode Obsidyen", 41, 0.48),
+  scodeTheme("scode-obsidyen", "Scode Obsidyen", 225, 0.19),
   scodeTheme("scode-lagun", "Scode Lagün", 199, 0.6),
+  scodeTheme("scode-sis", "Scode Sis", 161, 0.4),
+  scodeTheme("scode-kum", "Scode Kum", 66, 0.56),
+  scodeTheme("scode-kiyi", "Scode Kıyı", 208, 0.57),
+  scodeTheme("scode-ufuk", "Scode Ufuk", 23, 0.49),
 ];
 
 export function getThemeColorsForAppearance(
