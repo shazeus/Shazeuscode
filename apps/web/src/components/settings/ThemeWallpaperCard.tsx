@@ -1,4 +1,5 @@
-import { useGT, useLocale } from "gt-react";
+import { getThemeDisplayName } from "@t3tools/shared/themePalettes";
+import { useGT, useLocale, useMessages } from "gt-react";
 import {
   ArrowUpIcon,
   ChevronLeftIcon,
@@ -154,7 +155,9 @@ export function ThemeWallpaperCard({
 }) {
   const gt = useGT();
   const copy = getThemeGalleryCopy(useLocale());
+  const resolve = useMessages();
   const { artwork, theme } = entry;
+  const label = getThemeDisplayName(theme, resolve);
   const [open, setOpen] = useState(false);
   const [appearance, setAppearance] = useState(initialAppearance);
   const [view, setView] = useState<(typeof previewViews)[number]["id"]>("wallpaper");
@@ -223,7 +226,7 @@ export function ThemeWallpaperCard({
               ? copy.assigned(activeModes.map((mode) => modeLabels[mode]).join(", "))
               : undefined
           }
-          aria-label={copy.preview(theme.label)}
+          aria-label={copy.preview(label)}
           data-theme-gallery-result=""
           render={
             <button
@@ -244,9 +247,7 @@ export function ThemeWallpaperCard({
             </span>
           </span>
           <span className="flex min-h-11 items-center justify-between gap-2 px-3 pe-10 text-start">
-            <span className="min-w-0 truncate text-sm font-medium text-foreground">
-              {theme.label}
-            </span>
+            <span className="min-w-0 truncate text-sm font-medium text-foreground">{label}</span>
             {activeModes.length > 0 ? (
               <span className="flex shrink-0 items-center gap-1.5 text-foreground">
                 {activeModes.map((mode) => {
@@ -259,7 +260,7 @@ export function ThemeWallpaperCard({
         </DialogTrigger>
         <div className="absolute start-2 top-2">
           <ThemeFavoriteButton
-            label={theme.label}
+            label={label}
             favorite={favorite.active}
             onToggle={favorite.toggle}
             overlay
@@ -270,7 +271,7 @@ export function ThemeWallpaperCard({
             label={gt`Duplicate theme`}
             render={
               <Button
-                aria-label={gt`Duplicate ${{ label: theme.label }}`}
+                aria-label={gt`Duplicate ${{ label }}`}
                 size="icon-xs"
                 variant="ghost"
                 onClick={onDuplicate}
@@ -289,7 +290,9 @@ export function ThemeWallpaperCard({
       >
         <DialogHeader className="me-8">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <DialogTitle aria-live="polite">{previewTheme.label}</DialogTitle>
+            <DialogTitle aria-live="polite">
+              {getThemeDisplayName(previewTheme, resolve)}
+            </DialogTitle>
             {canBrowse ? (
               <div
                 aria-label={copy.browseWallpapers}

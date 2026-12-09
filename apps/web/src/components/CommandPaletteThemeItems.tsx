@@ -1,4 +1,4 @@
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { BUILT_IN_THEMES, getThemeDisplayName } from "@t3tools/shared/themePalettes";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from "lucide-react";
 
@@ -42,16 +42,24 @@ export function notifyThemeSaveFailure(): void {
 function useThemeCards() {
   const customThemes = useCustomThemes();
   const environmentThemes = useEnvironmentThemeDefinitions();
+  const resolve = useMessages();
   const seen = new Set<string>();
   return [
-    ...STANDARD_THEME_CARDS.map((card) => ({ ...card, id: null })),
+    ...STANDARD_THEME_CARDS.map((card) => ({
+      ...card,
+      id: null,
+      label: getThemeDisplayName(card, resolve),
+    })),
     ...[...BUILT_IN_THEMES, ...customThemes, ...environmentThemes]
       .filter((definition) => {
         if (seen.has(definition.id)) return false;
         seen.add(definition.id);
         return true;
       })
-      .map(getThemeCardDefinition),
+      .map((theme) => ({
+        ...getThemeCardDefinition(theme),
+        label: getThemeDisplayName(theme, resolve),
+      })),
   ];
 }
 

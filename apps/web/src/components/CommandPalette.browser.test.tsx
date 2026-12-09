@@ -79,7 +79,7 @@ describe("CommandPalette open intents", () => {
     await using screen = await render(<CommandPalette>{null}</CommandPalette>);
 
     openCommandPalette({ query: "aquarium fish" });
-    await page.getByRole("option", { name: /Scode Akvaryum/ }).click();
+    await page.getByRole("option", { name: /Scode Aquarium/ }).click();
 
     await vi.waitFor(() =>
       expect(screen.router?.state.location).toMatchObject({

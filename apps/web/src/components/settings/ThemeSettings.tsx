@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import * as Schema from "effect/Schema";
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { BUILT_IN_THEMES, getThemeDisplayName } from "@t3tools/shared/themePalettes";
 import { useEnvironmentThemeDefinitions } from "../../hooks/useEnvironmentTheme";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { readThemeHalvesRaw } from "../../hooks/useTheme";
@@ -80,7 +80,7 @@ import {
   type ThemeMode,
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
-import { T, useGT, useLocale, plural, part } from "gt-react";
+import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 
 const themeResultSelector = "button[data-theme-gallery-result]";
 const emptyFavoriteThemeIds: ReadonlyArray<string> = [];
@@ -650,6 +650,7 @@ export function ThemeLibrary({
   const setting = useSearchableSetting();
   const gt = useGT();
   const copy = getThemeGalleryCopy(useLocale());
+  const resolveThemeName = useMessages();
   const openThemeEditor = useThemeEditorStore((store) => store.openThemeEditor);
   const environmentThemes = useEnvironmentThemeDefinitions();
   const [category, setCategory] = useState<ThemeGalleryCategory>("all");
@@ -825,7 +826,9 @@ export function ThemeLibrary({
         const Icon = mode === "system" ? MonitorIcon : mode === "light" ? SunIcon : MoonIcon;
         const label = mode === "system" ? gt`System` : mode === "light" ? gt`Light` : gt`Dark`;
         const themeLabel =
-          mode === "system" ? null : (mode === "light" ? lightCard : darkCard).label;
+          mode === "system"
+            ? null
+            : getThemeDisplayName(mode === "light" ? lightCard : darkCard, resolveThemeName);
         return (
           <button
             aria-description={themeLabel ?? undefined}
@@ -873,10 +876,14 @@ export function ThemeLibrary({
   const selectedThemeIds = new Set([lightOwner ?? defaultCardId, darkOwner ?? defaultCardId]);
   const inCurrentSelection = ({ id }: { id: string }) =>
     (!selectedOnly || selectedThemeIds.has(id)) && (!favoritesOnly || favoriteThemeIds.has(id));
-  const standardMatches = STANDARD_THEME_CARDS.filter((card) =>
-    matchesThemeSearch(terms, card, true),
-  );
-  const builtInMatches = BUILT_IN_THEMES.filter((theme) => matchesThemeSearch(terms, theme, true));
+  const standardMatches = STANDARD_THEME_CARDS.map((card) => ({
+    ...card,
+    label: getThemeDisplayName(card, resolveThemeName),
+  })).filter((card) => matchesThemeSearch(terms, card, true));
+  const builtInMatches = BUILT_IN_THEMES.map((theme) => ({
+    ...theme,
+    label: getThemeDisplayName(theme, resolveThemeName),
+  })).filter((theme) => matchesThemeSearch(terms, theme, true));
   const wallpaperMatches: Record<ThemeArtwork["kind"], ThemeWallpaperEntry[]> = {
     motion: [],
     pixel: [],

@@ -1,6 +1,7 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
+import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { MessageSquareDashedIcon, PlusIcon } from "lucide-react";
+import { Gamepad2Icon, MessageSquareDashedIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { openCommandPalette } from "../commandPaletteBus";
@@ -65,6 +66,14 @@ export function NoProjectsHero() {
               <Button size="sm-touch" onClick={() => openCommandPalette({ open: "add-project" })}>
                 <PlusIcon />
                 <T>Add project</T>
+              </Button>
+              <Button
+                size="sm-touch"
+                variant="outline"
+                render={<Link to="/workspace" search={{ starter: "roblox" }} />}
+              >
+                <Gamepad2Icon aria-hidden />
+                <T>Roblox workflow</T>
               </Button>
               {scratchTargetEnvironmentId === null ? null : (
                 <Button

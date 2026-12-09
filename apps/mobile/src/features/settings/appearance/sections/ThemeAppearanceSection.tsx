@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { ScopedTheme, ScopedVariables } from "uniwind";
 
 import { mixThemePreviewBase, THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
+import { getThemeDisplayName } from "@t3tools/shared/themePalettes";
 
 import { SymbolView } from "../../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../../components/ui/AppText";
@@ -17,24 +18,8 @@ import {
   type MobileThemeMode,
 } from "../../../../lib/mobileTheme";
 import { getMobileUniwindThemeName } from "../../../../lib/mobileThemeRuntime";
-import type { MessageResolver } from "../../../../i18n/messages";
 import { cn } from "../../../../lib/cn";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
-
-const THEME_NAMES: Readonly<Record<string, string | Msg>> = {
-  grove: msg({ context: "color theme name" })`Grove`,
-  ocean: msg({ context: "color theme name" })`Ocean`,
-  ember: msg({ context: "color theme name" })`Ember`,
-  iris: msg({ context: "color theme name" })`Iris`,
-};
-
-function themeName(
-  theme: { readonly id: string; readonly label: string },
-  resolve: MessageResolver,
-) {
-  const name = THEME_NAMES[theme.id];
-  return name === undefined ? theme.label : resolve(name);
-}
 
 const APPEARANCE_MODES: ReadonlyArray<{
   readonly id: MobileThemeMode;
@@ -352,7 +337,7 @@ export function ThemeAppearanceSection() {
             <ThemeCard
               disabled={!isReady}
               key={theme.id}
-              label={themeName(theme, m)}
+              label={getThemeDisplayName(theme, m)}
               darkSelected={theme.id === themeIds.dark}
               lightSelected={theme.id === themeIds.light}
               onSelect={(appearance) => setThemeIdForAppearance(appearance, theme.id)}

@@ -12,7 +12,7 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { BuildingIcon, CheckIcon, EllipsisIcon, PlusIcon } from "lucide-react";
+import { BuildingIcon, CheckIcon, EllipsisIcon, Gamepad2Icon, PlusIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { cn } from "../../lib/utils";
@@ -25,6 +25,11 @@ import { useMcpSignInDialog } from "../chat/McpSignInDialog";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ManagedControl } from "../ManagedPolicy";
 import { McpServerIcon } from "../McpServerIcon";
+import {
+  ROBLOX_STUDIO_MCP_NAME,
+  ROBLOX_STUDIO_NAME,
+  robloxStudioMcpTransport,
+} from "../roblox/robloxStudio.logic";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -90,7 +95,7 @@ export function ToolsSettingsPanel() {
 
 function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
-  const { scope } = useSettingsScope();
+  const { scope, environment } = useSettingsScope();
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
   // Changing servers and reading other agents' configs both need the providers permission.
   const canManage = useAtomValue(
@@ -124,6 +129,13 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   const lockedReason = (name: string) =>
     isManagedSettingPath(policy, `mcpServers.${name}`) ? managed : undefined;
   const addLockedReason = policy?.lockedSettings.includes("mcpServers") ? managed : undefined;
+  const robloxTransport = robloxStudioMcpTransport(
+    environment?.serverConfig?.environment.platform.os,
+  );
+  const hasRobloxServer = [...names].some(
+    (name) => name.toLowerCase().replace(/[_-]/gu, "") === "robloxstudio",
+  );
+  const robloxLockedReason = addLockedReason ?? lockedReason(ROBLOX_STUDIO_MCP_NAME);
 
   return (
     <SettingsPageContainer>
@@ -132,12 +144,27 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
         title={gt`MCP servers`}
         headerAction={
           canManage ? (
-            <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
-              <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
-                <PlusIcon aria-hidden />
-                <T>Add server</T>
-              </Button>
-            </EditControl>
+            <div className="flex flex-wrap justify-end gap-2">
+              {robloxTransport !== null && !hasRobloxServer ? (
+                <EditControl lockedReason={robloxLockedReason} disabledReason={editDisabledReason}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!canEdit || robloxLockedReason !== undefined}
+                    onClick={() => servers.addPreset(ROBLOX_STUDIO_MCP_NAME, robloxTransport)}
+                  >
+                    <Gamepad2Icon aria-hidden />
+                    {ROBLOX_STUDIO_NAME}
+                  </Button>
+                </EditControl>
+              ) : null}
+              <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
+                <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
+                  <PlusIcon aria-hidden />
+                  <T>Add server</T>
+                </Button>
+              </EditControl>
+            </div>
           ) : null
         }
       >

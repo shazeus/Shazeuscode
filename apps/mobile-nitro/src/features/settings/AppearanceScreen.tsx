@@ -6,11 +6,12 @@ import {
   type MobileThemeAppearance,
 } from "@t3tools/shared/mobileTheme";
 import { mixThemePreviewBase } from "@t3tools/shared/themePreview";
+import { getThemeDisplayName } from "@t3tools/shared/themePalettes";
 import { msg, type Msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 
-import { type MessageResolver, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
+import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { t3Platform } from "../../platform/native.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import {
@@ -49,13 +50,6 @@ const MODES: ReadonlyArray<{ readonly id: ThemePreference; readonly label: strin
   { id: "light", label: msg({ context: "light appearance" })`Light` },
   { id: "dark", label: msg({ context: "dark appearance" })`Dark` },
 ];
-
-const THEME_NAMES: Readonly<Record<string, string | Msg>> = {
-  grove: msg({ context: "color theme name" })`Grove`,
-  ocean: msg({ context: "color theme name" })`Ocean`,
-  ember: msg({ context: "color theme name" })`Ember`,
-  iris: msg({ context: "color theme name" })`Iris`,
-};
 
 const TOOL_CALL_VISIBILITY_OPTIONS: ReadonlyArray<{
   readonly value: ToolCallVisibility;
@@ -97,14 +91,6 @@ const MONO_FONT_CHOICES: ReadonlyArray<FontChoice<MobileMonoFontId>> = [
     })`Includes Nerd Font symbols`,
   },
 ];
-
-function themeName(
-  option: { readonly id: string; readonly label: string },
-  resolve: MessageResolver,
-) {
-  const name = THEME_NAMES[option.id];
-  return name === undefined ? option.label : resolve(name);
-}
 
 function SectionLabel(props: { readonly children: string }) {
   const theme = useTheme();
@@ -599,7 +585,7 @@ export function AppearanceScreen() {
               <ThemeCard
                 key={option.id}
                 id={option.id}
-                label={themeName(option, m)}
+                label={getThemeDisplayName(option, m)}
                 systemPalettes={systemPalettes}
                 lightSelected={themeIds.light === option.id}
                 darkSelected={themeIds.dark === option.id}

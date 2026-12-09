@@ -2912,6 +2912,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     const repoRoot = yield* RepoRoot;
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
+      // These dependencies carry their own architecture-specific files in both thin apps.
+      ...(arch === "universal"
+        ? { x64ArchFiles: "{**/*darwin-{arm64,x64}*/**,**/*darwin-{arm64,x64}*}" }
+        : {}),
       icon: "icon.icns",
       category: "public.app-category.developer-tools",
       extendInfo: {

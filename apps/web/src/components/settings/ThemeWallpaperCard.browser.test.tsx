@@ -33,15 +33,13 @@ it("compares wallpapers in the same view and applies the wallpaper currently pre
     />,
   );
 
-  const trigger = page.getByRole("button", { name: "Preview Scode Akvaryum" });
+  const trigger = page.getByRole("button", { name: "Preview Scode Aquarium" });
   await trigger.click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Chat", exact: true }).click();
   await dialog.getByRole("button", { name: "Light", exact: true }).click();
   await dialog.getByRole("button", { name: "Next wallpaper" }).click();
-  await expect
-    .element(dialog.getByRole("heading", { name: "Scode Kaplumbağa Lagünü" }))
-    .toBeVisible();
+  await expect.element(dialog.getByRole("heading", { name: "Scode Turtle Lagoon" })).toBeVisible();
   await expect
     .element(dialog.getByRole("button", { name: "Chat", exact: true }))
     .toHaveAttribute("aria-pressed", "true");
@@ -50,11 +48,9 @@ it("compares wallpapers in the same view and applies the wallpaper currently pre
     .toHaveAttribute("aria-pressed", "true");
 
   await userEvent.keyboard("{ArrowLeft}");
-  await expect.element(dialog.getByRole("heading", { name: "Scode Akvaryum" })).toBeVisible();
+  await expect.element(dialog.getByRole("heading", { name: "Scode Aquarium" })).toBeVisible();
   await userEvent.keyboard("{ArrowLeft}");
-  await expect
-    .element(dialog.getByRole("heading", { name: "Scode Kaplumbağa Lagünü" }))
-    .toBeVisible();
+  await expect.element(dialog.getByRole("heading", { name: "Scode Turtle Lagoon" })).toBeVisible();
 
   expect(applyMode).not.toHaveBeenCalled();
   await dialog.getByRole("button", { name: "Apply to light mode" }).click();
@@ -63,7 +59,7 @@ it("compares wallpapers in the same view and applies the wallpaper currently pre
   await expect.element(dialog).not.toBeInTheDocument();
 
   await trigger.click();
-  await expect.element(dialog.getByRole("heading", { name: "Scode Akvaryum" })).toBeVisible();
+  await expect.element(dialog.getByRole("heading", { name: "Scode Aquarium" })).toBeVisible();
   await expect
     .element(dialog.getByRole("button", { name: "Wallpaper", exact: true }))
     .toHaveAttribute("aria-pressed", "true");
@@ -182,7 +178,7 @@ it("previews illustrated wallpaper intensity and applies it to the workspace ind
       const element = document.querySelector("[data-scode-illustration-chat-preview]")!;
       return getComputedStyle(element, "::before").backgroundImage;
     };
-    await page.getByRole("button", { name: "Preview Scode Akvaryum" }).click();
+    await page.getByRole("button", { name: "Preview Scode Aquarium" }).click();
     const dialog = page.getByRole("dialog");
     const select = dialog.getByRole("combobox", { name: "Preview intensity" });
     await dialog.getByRole("button", { name: "Chat", exact: true }).click();

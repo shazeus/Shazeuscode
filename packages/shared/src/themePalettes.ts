@@ -1,3 +1,5 @@
+import { mFallback, msg, type M, type Msg } from "gt-i18n";
+
 export const LOGO_THEME_IDS = [
   "scode-ascii-signal",
   "scode-dot-matrix",
@@ -89,6 +91,66 @@ export type BuiltInThemeId = (typeof BUILT_IN_THEME_IDS)[number];
 export type MobileBuiltInThemeId = (typeof MOBILE_BUILT_IN_THEME_IDS)[number];
 export type MobileThemeId = (typeof MOBILE_THEME_IDS)[number];
 export type ThemeAppearance = "light" | "dark";
+
+const themeNames = {
+  default: msg("Scode Classic"),
+  "t3-code": msg("Scode Classic"),
+  "t3-chat": msg("Scode Night"),
+  grove: msg("Scode Green"),
+  ocean: msg("Scode Blue"),
+  ember: msg("Scode Orange"),
+  iris: msg("Scode Purple"),
+  "scode-kirmizi": msg("Scode Red"),
+  "scode-sari": msg("Scode Yellow"),
+  "scode-obsidyen": msg("Scode Obsidian"),
+  "scode-lagun": msg("Scode Lagoon"),
+  "scode-sis": msg("Scode Mist"),
+  "scode-kum": msg("Scode Sand"),
+  "scode-kiyi": msg("Scode Coast"),
+  "scode-ufuk": msg("Scode Horizon"),
+  "scode-ascii-signal": msg("Scode ASCII Signal"),
+  "scode-dot-matrix": msg("Scode Dot Matrix"),
+  "scode-dither": msg("Scode Dither"),
+  "scode-halftone": msg("Scode Halftone"),
+  "scode-aquarium": msg("Scode Aquarium"),
+  "scode-night-train": msg("Scode Night Train"),
+  "scode-sky-islands": msg("Scode Sky Islands"),
+  "scode-turtle-lagoon": msg("Scode Turtle Lagoon"),
+  "scode-beach-bungalow": msg("Scode Beach Bungalow"),
+  "scode-earthrise": msg("Scode Earthrise"),
+  "scode-capybara-onsen": msg("Scode Capybara Onsen"),
+  "scode-pixel-shrine": msg("Scode Pixel Shrine"),
+  "scode-pixel-den": msg("Scode Pixel Den"),
+  "scode-pixel-cafe": msg("Scode Pixel Café"),
+  "scode-firefly-night": msg("Scode Firefly Night"),
+  "scode-sunny-greenhouse": msg("Scode Sunny Greenhouse"),
+  "scode-ink-wave": msg("Scode Ink Wave"),
+  "scode-morning-light": msg("Scode Morning Light"),
+  "scode-fireside": msg("Scode Fireside"),
+  "scode-northern-lights": msg("Scode Northern Lights"),
+  "scode-snowy-bookshop": msg("Scode Snowy Bookshop"),
+  "scode-cat-cafe": msg("Scode Cat Café"),
+  "scode-lofi-rain": msg("Scode Lo-Fi Rain"),
+  "scode-sakura": msg("Scode Sakura"),
+  "scode-pixel-camp": msg("Scode Campfire"),
+  "scode-lantern-alley": msg("Scode Lantern Alley"),
+  "scode-digital-rain": msg("Scode Digital Rain"),
+  "scode-pixel-cosmos": msg("Scode Pixel Cosmos"),
+  "scode-auburn-forest": msg("Scode Forest Trail"),
+  "scode-moonlit-coast": msg("Scode Moonlit Coast"),
+  "scode-pixel-dusk": msg("Scode Mountain Sunset"),
+} satisfies Record<BuiltInThemeId | "default" | typeof MOBILE_DEFAULT_THEME_ID, string | Msg>;
+
+export const DEFAULT_THEME_LABEL = mFallback(themeNames.default);
+
+export function getThemeDisplayName(
+  theme: { readonly id: string; readonly label: string },
+  resolve: M,
+): string {
+  return Object.hasOwn(themeNames, theme.id)
+    ? resolve(themeNames[theme.id as keyof typeof themeNames])
+    : theme.label;
+}
 
 export const THEME_COLOR_ROLES = [
   "canvas",
@@ -307,7 +369,7 @@ export const T3_CODE_DARK_THEME_COLORS: ThemeColors = {
 
 export const T3_CHAT_THEME: ThemeDefinition = {
   id: "t3-chat",
-  label: "Scode Gece",
+  label: mFallback(themeNames["t3-chat"]),
   appearance: "light",
   colors: {
     canvas: "oklch(0.982446 0.010114 325.653)",
@@ -510,75 +572,65 @@ function scodeColors(hue: number, saturation: number, appearance: ThemeAppearanc
   };
 }
 
-function scodeTheme(
-  id: BuiltInThemeId,
-  label: string,
-  hue: number,
-  saturation: number,
-): ThemeDefinition {
+function scodeTheme(id: BuiltInThemeId, hue: number, saturation: number): ThemeDefinition {
   return {
     id,
-    label,
+    label: mFallback(themeNames[id]),
     appearance: "light",
     colors: scodeColors(hue, saturation, "light"),
     variants: { dark: scodeColors(hue, saturation, "dark") },
   };
 }
 
-export const GROVE_THEME = scodeTheme("grove", "Scode Yeşil", 151, 0.98);
-export const OCEAN_THEME = scodeTheme("ocean", "Scode Mavi", 251, 1.08);
-export const EMBER_THEME = scodeTheme("ember", "Scode Turuncu", 53, 1.02);
-export const IRIS_THEME = scodeTheme("iris", "Scode Mor", 302, 1.12);
-
 export const MOBILE_BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   T3_CHAT_THEME,
-  scodeTheme("scode-kirmizi", "Scode Kırmızı", 16, 1.05),
-  GROVE_THEME,
-  scodeTheme("scode-sari", "Scode Sarı", 104, 0.84),
-  OCEAN_THEME,
-  EMBER_THEME,
-  IRIS_THEME,
-  scodeTheme("scode-obsidyen", "Scode Obsidyen", 225, 0.19),
-  scodeTheme("scode-lagun", "Scode Lagün", 199, 0.6),
-  scodeTheme("scode-sis", "Scode Sis", 161, 0.4),
-  scodeTheme("scode-kum", "Scode Kum", 66, 0.56),
-  scodeTheme("scode-kiyi", "Scode Kıyı", 208, 0.57),
-  scodeTheme("scode-ufuk", "Scode Ufuk", 23, 0.49),
+  scodeTheme("scode-kirmizi", 16, 1.05),
+  scodeTheme("grove", 151, 0.98),
+  scodeTheme("scode-sari", 104, 0.84),
+  scodeTheme("ocean", 251, 1.08),
+  scodeTheme("ember", 53, 1.02),
+  scodeTheme("iris", 302, 1.12),
+  scodeTheme("scode-obsidyen", 225, 0.19),
+  scodeTheme("scode-lagun", 199, 0.6),
+  scodeTheme("scode-sis", 161, 0.4),
+  scodeTheme("scode-kum", 66, 0.56),
+  scodeTheme("scode-kiyi", 208, 0.57),
+  scodeTheme("scode-ufuk", 23, 0.49),
 ];
 
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   ...MOBILE_BUILT_IN_THEMES,
-  scodeTheme("scode-ascii-signal", "Scode ASCII Sinyal", 151, 0.52),
-  scodeTheme("scode-dot-matrix", "Scode Dot Matrix", 213, 0.47),
-  scodeTheme("scode-dither", "Scode Dither", 309, 0.4),
-  scodeTheme("scode-halftone", "Scode Halftone", 25, 0.65),
-  scodeTheme("scode-aquarium", "Scode Akvaryum", 201, 0.6),
-  scodeTheme("scode-night-train", "Scode Gece Treni", 38, 0.47),
-  scodeTheme("scode-sky-islands", "Scode Gökyüzü Adaları", 233, 0.56),
-  scodeTheme("scode-turtle-lagoon", "Scode Kaplumbağa Lagünü", 190, 0.56),
-  scodeTheme("scode-beach-bungalow", "Scode Sahil Kulübesi", 50, 0.6),
-  scodeTheme("scode-earthrise", "Scode Dünya Doğuşu", 227, 0.45),
-  scodeTheme("scode-capybara-onsen", "Scode Kapibara Kaplıcası", 177, 0.41),
-  scodeTheme("scode-pixel-shrine", "Scode Piksel Tapınağı", 292, 0.52),
-  scodeTheme("scode-pixel-den", "Scode Piksel Odası", 281, 0.45),
-  scodeTheme("scode-pixel-cafe", "Scode Piksel Kafe", 67, 0.49),
-  scodeTheme("scode-firefly-night", "Scode Ateş Böcekleri", 130, 0.44),
-  scodeTheme("scode-sunny-greenhouse", "Scode Güneşli Sera", 204, 0.42),
-  scodeTheme("scode-ink-wave", "Scode Mürekkep Dalgası", 247, 0.52),
-  scodeTheme("scode-morning-light", "Scode Sabah Işığı", 77, 0.42),
-  scodeTheme("scode-fireside", "Scode Şömine", 41, 0.34),
-  scodeTheme("scode-northern-lights", "Scode Kuzey Işıkları", 167, 0.55),
-  scodeTheme("scode-snowy-bookshop", "Scode Karlı Kitapçı", 54, 0.57),
-  scodeTheme("scode-cat-cafe", "Scode Kedi Kafesi", 265, 0.44),
-  scodeTheme("scode-lofi-rain", "Scode Lo-Fi Yağmur", 283, 0.49),
-  scodeTheme("scode-sakura", "Scode Sakura", 343, 0.62),
-  scodeTheme("scode-pixel-camp", "Scode Kamp Ateşi", 34, 0.65),
-  scodeTheme("scode-lantern-alley", "Scode Fenerli Sokak", 57, 0.53),
-  scodeTheme("scode-digital-rain", "Scode Dijital Yağmur", 174, 0.57),
-  scodeTheme("scode-pixel-cosmos", "Scode Piksel Kozmos", 263, 0.7),
-  scodeTheme("scode-auburn-forest", "Scode Orman Yolu", 71, 0.65),
-  scodeTheme("scode-moonlit-coast", "Scode Gece Kıyısı", 231, 0.5),
-  scodeTheme("scode-pixel-dusk", "Scode Dağlarda Gün Batımı", 304, 0.61),
+  scodeTheme("scode-ascii-signal", 151, 0.52),
+  scodeTheme("scode-dot-matrix", 213, 0.47),
+  scodeTheme("scode-dither", 309, 0.4),
+  scodeTheme("scode-halftone", 25, 0.65),
+  scodeTheme("scode-aquarium", 201, 0.6),
+  scodeTheme("scode-night-train", 38, 0.47),
+  scodeTheme("scode-sky-islands", 233, 0.56),
+  scodeTheme("scode-turtle-lagoon", 190, 0.56),
+  scodeTheme("scode-beach-bungalow", 50, 0.6),
+  scodeTheme("scode-earthrise", 227, 0.45),
+  scodeTheme("scode-capybara-onsen", 177, 0.41),
+  scodeTheme("scode-pixel-shrine", 292, 0.52),
+  scodeTheme("scode-pixel-den", 281, 0.45),
+  scodeTheme("scode-pixel-cafe", 67, 0.49),
+  scodeTheme("scode-firefly-night", 130, 0.44),
+  scodeTheme("scode-sunny-greenhouse", 204, 0.42),
+  scodeTheme("scode-ink-wave", 247, 0.52),
+  scodeTheme("scode-morning-light", 77, 0.42),
+  scodeTheme("scode-fireside", 41, 0.34),
+  scodeTheme("scode-northern-lights", 167, 0.55),
+  scodeTheme("scode-snowy-bookshop", 54, 0.57),
+  scodeTheme("scode-cat-cafe", 265, 0.44),
+  scodeTheme("scode-lofi-rain", 283, 0.49),
+  scodeTheme("scode-sakura", 343, 0.62),
+  scodeTheme("scode-pixel-camp", 34, 0.65),
+  scodeTheme("scode-lantern-alley", 57, 0.53),
+  scodeTheme("scode-digital-rain", 174, 0.57),
+  scodeTheme("scode-pixel-cosmos", 263, 0.7),
+  scodeTheme("scode-auburn-forest", 71, 0.65),
+  scodeTheme("scode-moonlit-coast", 231, 0.5),
+  scodeTheme("scode-pixel-dusk", 304, 0.61),
 ];
 
 export function getThemeColorsForAppearance(

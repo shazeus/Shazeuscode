@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { BUILT_IN_THEMES, getThemeDisplayName } from "@t3tools/shared/themePalettes";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
@@ -74,6 +74,7 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  Gamepad2Icon,
   LayoutGridIcon,
   Layers3Icon,
   MessageSquareDashedIcon,
@@ -1979,6 +1980,17 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
+  actionItems.push({
+    kind: "action",
+    value: "action:roblox-workflow",
+    searchTerms: ["roblox", "studio", "luau", "rojo", "game", "playtest", "oyun", "test"],
+    title: gt`Roblox workflow`,
+    icon: <Gamepad2Icon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/workspace", search: { starter: "roblox" } });
+    },
+  });
+
   if (window.desktopBridge?.skillMarket) {
     actionItems.push({
       kind: "action",
@@ -2008,12 +2020,13 @@ function OpenCommandPaletteDialog(props: {
   const themeSearchTerms = getThemeSearchTerms(deferredQuery);
   if (themeSearchTerms.length > 0) {
     for (const theme of BUILT_IN_THEMES) {
-      if (!matchesThemeSearch(themeSearchTerms, theme, true)) continue;
+      const label = getThemeDisplayName(theme, messages);
+      if (!matchesThemeSearch(themeSearchTerms, { ...theme, label }, true)) continue;
       actionItems.push({
         kind: "action",
         value: `action:find-theme:${theme.id}`,
         searchTerms: [deferredQuery, theme.id],
-        title: theme.label,
+        title: label,
         description: gt`Open theme library`,
         icon: <PaletteIcon className={ITEM_ICON_CLASS} />,
         run: async () => {

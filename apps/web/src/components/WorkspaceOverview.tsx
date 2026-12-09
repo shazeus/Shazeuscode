@@ -7,11 +7,12 @@ import {
 } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import {
   ArrowRightIcon,
   FolderIcon,
+  Gamepad2Icon,
   LayoutGridIcon,
   MessageSquareIcon,
   MessageSquarePlusIcon,
@@ -42,6 +43,7 @@ import { SidebarInset } from "./ui/sidebar";
 import { Spinner } from "./ui/spinner";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
+import { RobloxStudioDialog } from "./roblox/RobloxStudioDialog";
 import {
   deriveWorkspaceOverview,
   workspaceThreadFilters,
@@ -51,11 +53,14 @@ import {
 const SCREEN_ROW =
   "group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-lg px-2 py-2.5 text-start outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none";
 const THREADS_PER_PAGE = 8;
+const workspaceRoute = getRouteApi("/_chat/workspace");
 
 export function WorkspaceOverview() {
   const gt = useGT();
   const resolve = useMessages();
   const locale = useLocale();
+  const { starter } = workspaceRoute.useSearch();
+  const navigate = workspaceRoute.useNavigate();
   const { environments } = useEnvironments();
   const projects = useProjects();
   const threads = useVisibleThreadShells();
@@ -134,6 +139,14 @@ export function WorkspaceOverview() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm-touch"
+                  variant="outline"
+                  render={<Link to="/workspace" search={{ starter: "roblox" }} />}
+                >
+                  <Gamepad2Icon aria-hidden />
+                  <T>Roblox workflow</T>
+                </Button>
                 <Button size="sm-touch" variant="outline" onClick={addProject}>
                   <PlusIcon />
                   <T>Add project</T>
@@ -419,6 +432,13 @@ export function WorkspaceOverview() {
           </div>
         </div>
       </div>
+      {starter === "roblox" ? (
+        <RobloxStudioDialog
+          projects={projects}
+          environmentLabels={environmentLabels}
+          onClose={() => void navigate({ to: "/workspace", search: {}, replace: true })}
+        />
+      ) : null}
     </SidebarInset>
   );
 }

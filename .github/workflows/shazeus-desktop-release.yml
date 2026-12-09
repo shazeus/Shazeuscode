@@ -80,14 +80,9 @@ jobs:
         include:
           - platform: mac
             target: dmg
-            arch: arm64
+            arch: universal
             runner: macos-26
-            rust-target: aarch64-apple-darwin
-          - platform: mac
-            target: dmg
-            arch: x64
-            runner: macos-26-intel
-            rust-target: x86_64-apple-darwin
+            rust-target: aarch64-apple-darwin,x86_64-apple-darwin
           - platform: win
             target: nsis
             arch: x64
@@ -197,6 +192,11 @@ jobs:
           [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist") == "$RELEASE_VERSION" ]]
           [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist") == com.shazeus.shazeuscode ]]
           [[ -s "$app/Contents/Resources/app.asar" ]]
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          lipo "$app/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+          lipo "$app/Contents/Resources/resource-monitor/t3-resource-monitor" -verify_arch arm64 x86_64
+          node scripts/smoke-desktop-app.ts --executable "$app/Contents/MacOS/$executable" \
+            --artifacts-dir "$RUNNER_TEMP/desktop-launch-check"
           cp "$dmg" release-publish/
 
           if [[ $(cat release-publish/signed) != true ]]; then
@@ -222,7 +222,6 @@ jobs:
           team=$(codesign -dv --verbose=4 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
           zip_team=$(codesign -dv --verbose=4 "${zipped[0]}" 2>&1 | sed -n 's/^TeamIdentifier=//p')
           [[ "$team" =~ ^[A-Z0-9]{10}$ && "$team" == "$zip_team" ]]
-          printf '%s\n' "$team" > release-publish/apple-team
           cp "$zip" "$zip.blockmap" "$dmg.blockmap" release/latest-mac.yml release-publish/
 
       - name: Collect and verify Windows packages
@@ -300,7 +299,7 @@ jobs:
           import { createHash } from "node:crypto";
           import { createReadStream, promises as fs } from "node:fs";
           import { join } from "node:path";
-          import { parsePlatformUpdateManifest, mergePlatformUpdateManifests, serializePlatformUpdateManifest } from "./scripts/merge-update-manifests.ts";
+          import { parsePlatformUpdateManifest } from "./scripts/merge-update-manifests.ts";
 
           const { RELEASE_VERSION: version, GITHUB_SHA: commit } = process.env;
           const root = "release-input";
@@ -327,42 +326,24 @@ jobs:
             }
             return manifest;
           }
-          const macArm = join(root, "desktop-mac-arm64");
-          const macIntel = join(root, "desktop-mac-x64");
+          const mac = join(root, "desktop-mac-universal");
           const win = join(root, "desktop-win-x64");
-          for (const dir of [macArm, macIntel, win]) assert.equal((await read(dir, "source-sha")).trim(), commit);
-          const macSigned = (await read(macArm, "signed")).trim();
+          for (const dir of [mac, win]) assert.equal((await read(dir, "source-sha")).trim(), commit);
+          const macSigned = (await read(mac, "signed")).trim();
           assert.match(macSigned, /^(true|false)$/);
-          assert.equal((await read(macIntel, "signed")).trim(), macSigned);
 
           const windows = `Shazeuscode-${version}-x64.exe`;
           await validateManifest(win, "win", "latest.yml", windows);
           for (const asset of [windows, `${windows}.blockmap`, "latest.yml"]) await copy(win, asset);
-          await copy(macArm, `Shazeuscode-${version}-arm64.dmg`);
-          await copy(macIntel, `Shazeuscode-${version}-x64.dmg`);
+          const macInstaller = `Shazeuscode-${version}-universal.dmg`;
+          await copy(mac, macInstaller);
 
           if (macSigned === "true") {
-            const team = (await read(macArm, "apple-team")).trim();
-            assert.match(team, /^[A-Z0-9]{10}$/);
-            assert.equal((await read(macIntel, "apple-team")).trim(), team);
-            const macZip = (arch) => `Shazeuscode-${version}-${arch}.zip`;
-            const arm = await validateManifest(macArm, "mac", "latest-mac.yml", macZip("arm64"));
-            const intel = await validateManifest(macIntel, "mac", "latest-mac.yml", macZip("x64"));
-            await copy(macArm, macZip("arm64"));
-            await copy(macIntel, macZip("x64"));
-            for (const dir of [macArm, macIntel]) {
-              for (const asset of await fs.readdir(dir)) {
-                if (asset.endsWith(".blockmap")) await copy(dir, asset);
-              }
+            const macZip = `Shazeuscode-${version}-universal.zip`;
+            await validateManifest(mac, "mac", "latest-mac.yml", macZip);
+            for (const asset of [macZip, `${macZip}.blockmap`, `${macInstaller}.blockmap`, "latest-mac.yml"]) {
+              await copy(mac, asset);
             }
-            const merged = mergePlatformUpdateManifests("mac", arm, intel);
-            const manifest = serializePlatformUpdateManifest("mac", merged);
-            const primary = merged.files[0];
-            await fs.writeFile(
-              join(output, "latest-mac.yml"),
-              manifest + `path: ${primary.url}\nsha512: ${primary.sha512}\n`,
-              { flag: "wx" },
-            );
           }
 
           const winSigned = (await read(win, "signed")).trim();
@@ -370,14 +351,17 @@ jobs:
           const notes = [
             `Source commit: ${commit}`,
             "",
+            `[Download for Windows x64](https://github.com/shazeus/Shazeuscode/releases/download/v${version}/${windows})`,
+            `[Download for macOS, Apple Silicon and Intel](https://github.com/shazeus/Shazeuscode/releases/download/v${version}/${macInstaller})`,
+            "",
             macSigned === "true"
-              ? "macOS includes signed and notarized installers and in-app updates for Apple Silicon and Intel."
-              : "macOS DMGs are unsigned and require manual installation. This release does not include macOS in-app updates.",
+              ? "The universal macOS installer is signed and notarized, with in-app updates."
+              : "The universal macOS installer is unsigned. Install updates manually from the releases page.",
             winSigned === "true"
               ? "Windows x64 includes a signed NSIS installer and in-app updates."
               : "Windows x64 includes an unsigned NSIS installer and in-app updates. Windows may show a publisher warning.",
             "",
-            "This Windows build includes the native server. It does not bundle the optional WSL runtime.",
+            "Both installers include the application, local server, and Roblox workflow.",
           ];
           await fs.writeFile("shazeus-release-notes.md", notes.join("\n") + "\n");
           JS

@@ -34,7 +34,13 @@ import {
 } from "./mcpServerForm.logic";
 
 type Mode =
-  | { readonly kind: "add" }
+  | {
+      readonly kind: "add";
+      readonly preset?: {
+        readonly name: string;
+        readonly transport: McpServerConfig["transport"];
+      };
+    }
   | { readonly kind: "edit"; readonly name: string; readonly config: McpServerConfig }
   | { readonly kind: "import"; readonly name: string; readonly server: AgentMcpServer };
 
@@ -74,6 +80,8 @@ export function useMcpServerDialog(options: {
   );
   return {
     add: () => open({ kind: "add" }),
+    addPreset: (name: string, transport: McpServerConfig["transport"]) =>
+      open({ kind: "add", preset: { name, transport } }),
     edit: (name: string, config: McpServerConfig) => open({ kind: "edit", name, config }),
     importServer: (server: AgentMcpServer, name: string) => open({ kind: "import", name, server }),
     dialog,
@@ -83,7 +91,7 @@ export function useMcpServerDialog(options: {
 function initialDraft(mode: Mode): McpServerDraft {
   switch (mode.kind) {
     case "add":
-      return draftOf("");
+      return draftOf(mode.preset?.name ?? "", mode.preset?.transport);
     case "edit":
       return draftOf(mode.name, mode.config.transport);
     case "import":

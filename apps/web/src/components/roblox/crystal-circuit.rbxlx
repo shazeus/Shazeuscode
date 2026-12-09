@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="ServerScriptService" referent="RBXServer">
+    <Properties><string name="Name">ServerScriptService</string></Properties>
+    <Item class="Script" referent="RBXCircuit">
+      <Properties>
+        <string name="Name">CrystalCircuit</string>
+        <bool name="Disabled">false</bool>
+        <ProtectedString name="Source"><![CDATA[
+local Lighting = game:GetService("Lighting")
+local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ink = Color3.fromRGB(19, 35, 63)
+local slate = Color3.fromRGB(38, 58, 88)
+local glacier = Color3.fromRGB(63, 231, 230)
+local violet = Color3.fromRGB(163, 149, 255)
+local gold = Color3.fromRGB(255, 208, 118)
+local up = Vector3.new(0, 1, 0)
+
+local course = {
+    { name = "Launch dock", position = Vector3.new(0, 0, 0), accent = glacier },
+    { name = "Glacier", position = Vector3.new(0, 2, -44), accent = glacier },
+    { name = "Prism", position = Vector3.new(42, 4, -44), accent = violet },
+    { name = "Halo", position = Vector3.new(42, 7, -92), accent = glacier },
+    { name = "Aurora", position = Vector3.new(0, 10, -92), accent = violet },
+    { name = "Finish", position = Vector3.new(0, 13, -140), accent = gold },
+}
+local beaconCount = #course - 2
+local deckSize = Vector3.new(24, 4, 22)
+local world = Instance.new("Folder")
+world.Name = "Crystal Circuit"
+world.Parent = workspace
+
+local function part(parent, name, size, frame, color, material)
+    local item = Instance.new("Part")
+    item.Name = name
+    item.Size = size
+    item.CFrame = frame
+    item.Anchored = true
+    item.Material = material or Enum.Material.SmoothPlastic
+    item.Color = color
+    item.TopSurface = Enum.SurfaceType.Smooth
+    item.BottomSurface = Enum.SurfaceType.Smooth
+    item.Parent = parent
+    return item
+end
+
+local function checkpointFrame(index)
+    local stop = course[index]
+    local toward = course[index + 1] or stop
+    local position = stop.position + up * 5
+    if stop == toward then
+        return CFrame.lookAt(position, position + Vector3.new(0, 0, -1))
+    end
+    local flat = Vector3.new(toward.position.X, position.Y, toward.position.Z)
+    return CFrame.lookAt(position, flat)
+end
+
+local function sign(anchor, caption, color)
+    local board = Instance.new("BillboardGui")
+    board.Size = UDim2.fromOffset(210, 40)
+    board.StudsOffsetWorldSpace = up * 2.5
+    board.MaxDistance = 75
+    board.Parent = anchor
+
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.fromScale(1, 1)
+    label.Font = Enum.Font.GothamBold
+    label.Text = caption
+    label.TextScaled = false
+    label.TextSize = 15
+    label.TextColor3 = color
+    label.TextStrokeTransparency = 0.38
+    label.Parent = board
+end
+
+local function bridge(from, toward)
+    local delta = toward.position - from.position
+    local direction = Vector3.new(delta.X, 0, delta.Z).Unit
+    local deckRadius = math.abs(direction.X) * deckSize.X / 2 + math.abs(direction.Z) * deckSize.Z / 2
+    local start = from.position + direction * deckRadius
+    local finish = toward.position - direction * deckRadius
+    local distance = Vector3.new(finish.X - start.X, 0, finish.Z - start.Z).Magnitude
+    local sections = math.ceil(distance / 8)
+    local spacing = distance / sections
+    for index = 1, sections do
+        local center = start:Lerp(finish, (index - 0.5) / sections)
+        local frame = CFrame.lookAt(center, center + direction)
+        local depth = spacing - 2
+        part(world, "Bridge " .. from.name .. " " .. index, Vector3.new(12, 3, depth), frame, slate)
+        for _, side in ipairs({ -1, 1 }) do
+            local edge = part(world, "Bridge light", Vector3.new(0.2, 0.1, depth - 0.2),
+                frame * CFrame.new(side * 5.75, 1.55, 0), toward.accent, Enum.Material.Neon)
+            edge.CanCollide = false
+        end
+    end
+end
+
+local function crystalCluster(landing, frame, x, accent)
+    local base = frame * CFrame.new(x, -2.7, 6.9)
+    local pedestal = part(landing, "Crystal bed", Vector3.new(4.6, 0.6, 3.7), base, ink, Enum.Material.Slate)
+    pedestal.CanCollide = false
+    for index = 1, 3 do
+        local height = 4.2 - math.abs(index - 2) * 1.6
+        local angle = (index - 2) * 0.27
+        local crystal = part(landing, "Crystal", Vector3.new(0.8, height, 0.8),
+            base * CFrame.new((index - 2) * 1.1, height / 2, 0) * CFrame.Angles(0.12, math.pi / 4, angle),
+            accent, Enum.Material.Neon)
+        crystal.CanCollide = false
+    end
+end
+
+local triggers = {}
+for index, stop in ipairs(course) do
+    local landing = Instance.new("Model")
+    landing.Name = stop.name
+    landing.Parent = world
+    local frame = checkpointFrame(index)
+    part(landing, "Deck", deckSize, CFrame.new(stop.position), slate)
+    part(landing, "Foundation", Vector3.new(21, 3, 19), CFrame.new(stop.position - up * 2.5), ink)
+    part(landing, "Floating keel", Vector3.new(16, 2, 15), CFrame.new(stop.position - up * 4), ink, Enum.Material.Slate)
+    part(landing, "Beacon pad", Vector3.new(11, 0.2, 7), frame * CFrame.new(0, -2.9, 0), ink)
+    for _, side in ipairs({ -1, 1 }) do
+        part(landing, "Pylon", Vector3.new(0.85, 6, 0.85), frame * CFrame.new(side * 6, 0, 0), ink)
+        part(landing, "Pylon light", Vector3.new(0.24, 4.6, 0.24),
+            frame * CFrame.new(side * 6, 0.45, 0.48), stop.accent, Enum.Material.Neon).CanCollide = false
+    end
+    local lintel = part(landing, "Gate light", Vector3.new(12.85, 0.35, 0.7),
+        frame * CFrame.new(0, 3, 0), stop.accent, Enum.Material.Neon)
+    crystalCluster(landing, frame, -8.5, stop.accent)
+    crystalCluster(landing, frame, 8.5, stop.accent)
+    local caption = if index == 1 then "START" elseif index == #course then "FINISH"
+        else string.format("%02d / %02d  %s", index - 1, beaconCount, string.upper(stop.name))
+    sign(lintel, caption, stop.accent)
+    local detector = part(landing, "Checkpoint", Vector3.new(11, 6, 6), frame, stop.accent)
+    detector.CanCollide = false
+    detector.CanQuery = false
+    detector.Transparency = 1
+    triggers[index] = detector
+    if course[index + 1] then
+        bridge(stop, course[index + 1])
+    end
+end
+
+Lighting.ClockTime = 17.3
+Lighting.Brightness = 2
+Lighting.Ambient = Color3.fromRGB(100, 114, 151)
+Lighting.OutdoorAmbient = Color3.fromRGB(139, 150, 179)
+Lighting.EnvironmentSpecularScale = 0.18
+local atmosphere = Instance.new("Atmosphere")
+atmosphere.Color = Color3.fromRGB(191, 219, 255)
+atmosphere.Decay = Color3.fromRGB(103, 129, 179)
+atmosphere.Density = 0.34
+atmosphere.Haze = 2.6
+atmosphere.Parent = Lighting
+
+local function spawnPoint(name, frame)
+    local point = Instance.new("SpawnLocation")
+    point.Name = name
+    point.Anchored = true
+    point.Neutral = true
+    point.Duration = 0
+    point.CanCollide = false
+    point.Transparency = 1
+    point.Size = Vector3.one
+    point.CFrame = frame
+    point.Parent = world
+    return point
+end
+
+local spawn = spawnPoint("LaunchSpawn", CFrame.lookAt(Vector3.new(0, 2.65, 8), Vector3.new(0, 2.65, 0)))
+local checkpointSpawns = {}
+for index = 2, #course - 1 do
+    checkpointSpawns[index - 1] = spawnPoint(course[index].name .. "Spawn", checkpointFrame(index) - up * 2.4)
+end
+
+local water = part(world, "Cloud sea", Vector3.new(1800, 2, 1800),
+    CFrame.new(20, -30, -70), Color3.fromRGB(71, 107, 155), Enum.Material.Slate)
+water.CanCollide = false
+water.Touched:Connect(function(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then humanoid.Health = 0 end
+end)
+
+local restart = Instance.new("RemoteEvent")
+restart.Name = "CrystalCircuitRestart"
+restart.Parent = ReplicatedStorage
+
+local collisionGroup = "CircuitRunners"
+PhysicsService:RegisterCollisionGroup(collisionGroup)
+PhysicsService:CollisionGroupSetCollidable(collisionGroup, collisionGroup, false)
+local lastRestart = {}
+
+local function setReady(player)
+    player.RespawnLocation = spawn
+    player:SetAttribute("CircuitStartedAt", 0)
+    player:SetAttribute("CircuitCheckpoint", 0)
+    player:SetAttribute("CircuitState", "ready")
+end
+
+local function registerPlayer(player)
+    player:SetAttribute("CircuitBeacons", beaconCount)
+    player:SetAttribute("CircuitBest", 0)
+    player:SetAttribute("CircuitLast", 0)
+    setReady(player)
+    local function prepareCharacter(character)
+        local function setCollisionGroup(instance)
+            if instance:IsA("BasePart") then instance.CollisionGroup = collisionGroup end
+        end
+        character.DescendantAdded:Connect(setCollisionGroup)
+        for _, instance in ipairs(character:GetDescendants()) do setCollisionGroup(instance) end
+    end
+    player.CharacterAdded:Connect(prepareCharacter)
+    if player.Character then task.spawn(prepareCharacter, player.Character) end
+end
+
+Players.PlayerAdded:Connect(registerPlayer)
+Players.PlayerRemoving:Connect(function(player) lastRestart[player] = nil end)
+for _, player in ipairs(Players:GetPlayers()) do registerPlayer(player) end
+restart.OnServerEvent:Connect(function(player)
+    local now = workspace:GetServerTimeNow()
+    if now - (lastRestart[player] or 0) < 1 then return end
+    lastRestart[player] = now
+    setReady(player)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if root and humanoid and humanoid.Health > 0 then
+        character:PivotTo(spawn.CFrame + up * 3)
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
+    end
+end)
+
+for index, detector in ipairs(triggers) do
+    detector.Touched:Connect(function(hit)
+        local character = hit:FindFirstAncestorOfClass("Model")
+        local player = character and Players:GetPlayerFromCharacter(character)
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not player or not humanoid or humanoid.Health <= 0 then return end
+
+        local state = player:GetAttribute("CircuitState")
+        if index == 1 then
+            if state == "ready" then
+                player:SetAttribute("CircuitStartedAt", workspace:GetServerTimeNow())
+                player:SetAttribute("CircuitState", "running")
+            end
+            return
+        end
+        if state ~= "running" then return end
+        local checkpoint = player:GetAttribute("CircuitCheckpoint")
+        if index ~= checkpoint + 2 then return end
+        if index <= #course - 1 then
+            player.RespawnLocation = checkpointSpawns[checkpoint + 1]
+            player:SetAttribute("CircuitCheckpoint", checkpoint + 1)
+            return
+        end
+
+        local elapsed = workspace:GetServerTimeNow() - player:GetAttribute("CircuitStartedAt")
+        local best = player:GetAttribute("CircuitBest")
+        player:SetAttribute("CircuitLast", elapsed)
+        if best == 0 or elapsed < best then player:SetAttribute("CircuitBest", elapsed) end
+        player:SetAttribute("CircuitState", "finished")
+    end)
+end
+        ]]></ProtectedString>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBXStarterPlayer">
+    <Properties><string name="Name">StarterPlayer</string></Properties>
+    <Item class="StarterPlayerScripts" referent="RBXScripts">
+      <Properties><string name="Name">StarterPlayerScripts</string></Properties>
+      <Item class="LocalScript" referent="RBXHud">
+        <Properties>
+          <string name="Name">CircuitHUD</string>
+          <bool name="Disabled">false</bool>
+          <ProtectedString name="Source"><![CDATA[
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local restart = ReplicatedStorage:WaitForChild("CrystalCircuitRestart")
+local screen = Instance.new("ScreenGui")
+screen.Name = "CircuitHUD"
+screen.ResetOnSpawn = false
+screen.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+screen.Parent = player:WaitForChild("PlayerGui")
+
+local function rounded(object, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = object
+end
+
+local panel = Instance.new("Frame")
+panel.Name = "Run status"
+panel.AnchorPoint = Vector2.new(0.5, 0)
+panel.Position = UDim2.new(0.5, 0, 0, 8)
+panel.Size = UDim2.new(1, -24, 0, 103)
+panel.BackgroundColor3 = Color3.fromRGB(13, 25, 44)
+panel.BackgroundTransparency = 0.08
+panel.Parent = screen
+rounded(panel, 14)
+local maxSize = Instance.new("UISizeConstraint")
+maxSize.MaxSize = Vector2.new(420, 103)
+maxSize.Parent = panel
+local border = Instance.new("UIStroke")
+border.Color = Color3.fromRGB(76, 132, 169)
+border.Transparency = 0.35
+border.Parent = panel
+
+local function text(name, value, x, y, right, height, font, size, color)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.BackgroundTransparency = 1
+    label.Position = UDim2.fromOffset(x, y)
+    label.Size = UDim2.new(1, -x - right, 0, height)
+    label.Font = font
+    label.Text = value
+    label.TextSize = size
+    label.TextColor3 = color
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextTruncate = Enum.TextTruncate.AtEnd
+    label.Parent = panel
+    return label
+end
+
+local white = Color3.fromRGB(244, 248, 255)
+local muted = Color3.fromRGB(171, 192, 216)
+local accent = Color3.fromRGB(104, 237, 230)
+text("Title", "Crystal Circuit", 14, 8, 100, 20, Enum.Font.GothamBold, 16, white)
+local goal = text("Goal", "", 14, 32, 14, 18, Enum.Font.GothamMedium, 13, white)
+local timer = text("Timer", "", 14, 57, 110, 23, Enum.Font.GothamBold, 14, accent)
+local track = Instance.new("Frame")
+track.Position = UDim2.new(0, 14, 1, -14)
+track.Size = UDim2.new(1, -28, 0, 4)
+track.BackgroundColor3 = Color3.fromRGB(40, 70, 95)
+track.Parent = panel
+rounded(track, 2)
+local progress = Instance.new("Frame")
+progress.BackgroundColor3 = accent
+progress.Size = UDim2.fromScale(0, 1)
+progress.Parent = track
+rounded(progress, 2)
+
+local retry = Instance.new("TextButton")
+retry.Name = "Restart"
+retry.AnchorPoint = Vector2.new(1, 0)
+retry.Position = UDim2.new(1, -12, 0, 46)
+retry.Size = UDim2.fromOffset(84, 39)
+retry.BackgroundColor3 = Color3.fromRGB(40, 70, 95)
+retry.TextColor3 = white
+retry.Text = "Restart"
+retry.Font = Enum.Font.GothamBold
+retry.TextSize = 13
+retry.Parent = panel
+rounded(retry, 8)
+retry.Activated:Connect(function() restart:FireServer() end)
+
+while screen.Parent do
+    local state = player:GetAttribute("CircuitState")
+    local checkpoint = player:GetAttribute("CircuitCheckpoint") or 0
+    local beacons = player:GetAttribute("CircuitBeacons") or 4
+    local best = player:GetAttribute("CircuitBest") or 0
+    local elapsed = 0
+    if state == "running" then
+        elapsed = math.max(0, workspace:GetServerTimeNow() - (player:GetAttribute("CircuitStartedAt") or 0))
+    elseif state == "finished" then
+        elapsed = player:GetAttribute("CircuitLast") or 0
+    end
+
+    if state == "finished" then
+        goal.Text = "Circuit complete! Ready for another run?"
+    elseif state == "running" then
+        goal.Text = if checkpoint == beacons then "All beacons charged. Reach FINISH."
+            else string.format("Beacons %d/%d  ·  Follow the lit bridges", checkpoint, beacons)
+    else
+        goal.Text = "Cross START, then charge every beacon."
+    end
+    goal.TextColor3 = if state == "ready" then muted else white
+    timer.Text = string.format("%.1fs  /  Best %s", elapsed, if best > 0 then string.format("%.1fs", best) else "—")
+    progress.Size = UDim2.fromScale(if state == "finished" then 1 else checkpoint / (beacons + 1), 1)
+    retry.Visible = state == "running" or state == "finished"
+    retry.Text = if state == "finished" then "Run again" else "Restart"
+    task.wait(0.1)
+end
+          ]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
