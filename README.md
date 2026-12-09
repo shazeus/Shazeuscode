@@ -9,7 +9,7 @@
   </p>
 </div>
 
-![An example conversation in Shazeuscode with the Scode Northern Lights theme](assets/readme/workspace.webp)
+[![An example conversation in Shazeuscode](assets/readme/workspace.png)](assets/readme/workspace.png)
 
 Open a local folder, choose an agent, and start a conversation. Shazeuscode keeps your project threads, terminal, and file changes within reach. The desktop app runs a local server, so you can pair a browser or mobile client and return to the same workspace from another device. [User guide](docs/user/README.md)
 
@@ -31,18 +31,21 @@ Installers with an update feed check for stable releases in the background. You 
 
 Use Codex, Claude Code, OpenCode, or another supported provider. Choose the provider and model in the composer, then review changes or open a terminal without leaving the project. You can add NVIDIA NIM under **Providers → Add provider** and run it through OpenCode.
 
+[![The provider picker with Codex, Claude, OpenCode, and NVIDIA NIM](assets/readme/providers.png)](assets/readme/providers.png)
+
 Open **Skill Market** in the desktop sidebar to find skills by category or publisher. Install a pinned package for Codex (`~/.agents/skills`) or Claude Code (`~/.claude/skills`). Type `$` in a local chat with that agent to find the skill. [Shazeus skill catalog](https://www.shazeus.com/en/skills)
 
 Use the MCP settings to connect tools that support your workflow. Go to **Settings → General → App language** to change the interface language.
 
-| Workspace overview                                                                                                 | Provider setup                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| [![Recent chats and projects in the workspace overview](assets/readme/projects.webp)](assets/readme/projects.webp) | [![The provider picker with Codex, Claude, OpenCode, and NVIDIA NIM](assets/readme/providers.webp)](assets/readme/providers.webp) |
-| Return to a recent chat or open a project.                                                                         | Add an account or configure an agent on the selected machine.                                                                     |
+## Projects and chats
+
+Search across your projects and recent conversations in **Workspace overview**. The chat filters show which threads are running or need attention.
+
+[![Recent chats and projects in the workspace overview](assets/readme/projects.png)](assets/readme/projects.png)
 
 ## Customize the workspace
 
-![Appearance settings showing the theme gallery and built-in wallpaper previews](assets/readme/appearance.webp)
+[![Appearance settings with the photo wallpaper collection](assets/readme/appearance.png)](assets/readme/appearance.png)
 
 Preview built-in themes in **Settings → Appearance**. Adjust wallpaper intensity for chats or add your own JPEG, PNG, or WebP and set its crop. Animated wallpapers follow the system’s reduced-motion setting.
 
@@ -53,11 +56,11 @@ The Roblox workflow in **Workspace overview** helps you create, polish, or playt
 <details>
 <summary>Set up Studio and try Crystal Circuit</summary>
 
-![Crystal Circuit running in Studio, with neon checkpoints and a completed run on the scoreboard](assets/readme/crystal-circuit.jpg)
-
 1. Save the place, open `Crystal Circuit.rbxlx` in Studio, and press **Play**. Charge all four beacons and reach the finish.
 2. Add your game folder as a project. Choose a workflow and review the draft before sending it to your agent. Shazeuscode detects Rojo when the project uses it. You can also select the Studio place or the Rojo files.
 3. For an MCP-capable provider, enable Studio’s MCP server under **Assistant → Manage MCP Servers**. Select **Studio connection settings** in Shazeuscode, save the connection, and verify the active place from a new chat. [Studio MCP setup](https://create.roblox.com/docs/studio/mcp)
+
+[See Crystal Circuit in Studio](assets/readme/crystal-circuit.jpg)
 
 **Prepare for sharing** drafts a request for a tested place file, listing copy, and a report on remaining blockers. Publish and set the experience’s visibility in Studio or Creator Dashboard. [Publishing to Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places) · [Rojo workflow](https://create.roblox.com/docs/projects/rojo) · [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)
 
