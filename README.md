@@ -1,58 +1,66 @@
 <div align="center">
-  <img src="assets/shazeus-app-icon.png" width="88" height="88" alt="">
+  <img src="assets/shazeus-app-icon.png" width="96" height="96" alt="">
   <h1>Shazeuscode</h1>
-  <p>Run your coding agents in one workspace. Build and playtest Roblox experiences from the same app.</p>
+  <p>A desktop workspace for running coding agents on your own projects.</p>
   <p>
-    <a href="https://github.com/shazeus/Shazeuscode/releases">Download</a> ·
-    <a href="#build-roblox-experiences">Roblox workflow</a> ·
-    <a href="#develop-from-source">Develop from source</a>
+    <a href="https://github.com/shazeus/Shazeuscode/releases/latest">Download</a> ·
+    <a href="#work-with-agents">Features</a> ·
+    <a href="#develop-from-source">Source setup</a>
   </p>
 </div>
 
-![Shazeuscode’s Roblox workflow with the Crystal Circuit starter, a detected Rojo project, and a draft for a playtest handoff](assets/readme/roblox-workflow.png)
+![Shazeuscode workspace showing a project sidebar, an agent conversation, and the message composer](assets/readme/workspace.webp)
 
-Bring Codex, Claude Code, OpenCode, or another supported agent to a workspace that keeps projects, chats, diffs, and terminals together. Start locally and pick up the same project from a paired browser or mobile client. [User guide](docs/user/README.md)
+Open a local folder, choose an agent, and start a conversation. Shazeuscode keeps your project threads, terminal, and file changes within reach. The desktop app runs a local server, so you can pair a browser or mobile client and return to the same workspace from another device. [User guide](docs/user/README.md)
 
 ## Install
 
-| System                        | Installer       |
-| ----------------------------- | --------------- |
-| Windows x64                   | `x64.exe`       |
-| macOS Apple Silicon and Intel | `universal.dmg` |
+| System                          | Download from GitHub Releases     |
+| ------------------------------- | --------------------------------- |
+| Mac with an Apple M-series chip | `Shazeuscode-<version>-arm64.dmg` |
+| Mac with an Intel processor     | `Shazeuscode-<version>-x64.dmg`   |
+| Windows x64                     | `Shazeuscode-<version>-x64.exe`   |
 
-Install Shazeuscode with one download. Each installer includes the desktop app, its local server, and the Roblox workflow. On macOS, open the DMG and drag Shazeuscode into Applications. Older releases label Mac installers by chip. Update-enabled builds download stable updates in the background. See the release notes for signing and update support. [Shazeuscode releases](https://github.com/shazeus/Shazeuscode/releases)
+Open the DMG and drag Shazeuscode into Applications on macOS. On Windows, run the installer. Each package includes the desktop app and its local server. [Latest release](https://github.com/shazeus/Shazeuscode/releases/latest)
 
-## Build Roblox experiences
+Check the chip listed in **Apple menu → About This Mac** before choosing a DMG. An older `universal.dmg` contains both builds. If an Apple Silicon Mac is running the Intel edition under Rosetta, replace it with the Apple Silicon installer.
 
-![Crystal Circuit running in Roblox Studio, with neon checkpoints, bridges, and a completed run on the scoreboard](assets/readme/crystal-circuit.jpg)
+Installers with an update feed check for stable releases in the background. You can check manually from **Settings → About**. The release notes list signing and update availability for each platform.
 
-1. Open **Workspace overview → Roblox workflow** or search for **Roblox** in the command palette.
-2. For a playable example, select **Save playable place**. Open `Crystal Circuit.rbxlx` in Roblox Studio and press **Play**. Charge the four beacons, reach the finish, and try to beat your time. The place includes its own course, Luau scripts, and HUD.
-3. Add your game folder as a project. Pick **Build an experience**, **Polish an experience**, **Playtest and report**, or **Prepare for sharing**. Shazeuscode detects Rojo and project tool configuration. You can also explicitly choose the Studio place or the Rojo files.
-4. Review the draft before sending it to your agent. **Prepare for sharing** asks the agent for one tested Studio place file, player-facing listing copy, and a report with any remaining blockers. Publish or change visibility from Studio or Creator Dashboard when you’re ready. [Publishing to Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places)
+## Work with agents
 
-Roblox Studio is the editor for your place. To let an MCP-capable provider work in it, enable the MCP server under **Assistant → Manage MCP Servers** in Studio. Select **Studio connection settings** in the Shazeuscode workflow, then save the **Roblox Studio** connection for Windows or macOS. Verify the connected place in a new chat. [Studio MCP setup](https://create.roblox.com/docs/studio/mcp)
+Use Codex, Claude Code, OpenCode, or another supported provider. Choose the provider and model in the composer, then review changes or open a terminal without leaving the project. You can add NVIDIA NIM under **Providers → Add provider** and run it through OpenCode.
 
-For file-managed content, follow the project’s existing Rojo or Studio Sync workflow. Use Studio Play, Server & Clients, and Device Emulator to check the relevant player paths. [Rojo workflow](https://create.roblox.com/docs/projects/rojo) · [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)
+Open **Skill Market** in the desktop sidebar to find skills by category or publisher. Install a pinned package for Codex (`~/.agents/skills`) or Claude Code (`~/.claude/skills`). Type `$` in a local chat with that agent to find the skill. [Shazeus skill catalog](https://www.shazeus.com/en/skills)
 
-## Make it yours
+Use the MCP settings to connect tools that support your workflow. Go to **Settings → General → App language** to change the interface language.
 
-- **Skills**. Open **Skill Market** in the desktop sidebar to browse by category or publisher. Install a pinned package for Codex (`~/.agents/skills`) or Claude Code (`~/.claude/skills`). Type `$` in a local chat with that provider to find it. [Shazeus skill catalog](https://www.shazeus.com/en/skills)
-- **Language**. Choose a language in **Settings → General → App language**. The Roblox workflow, theme names, and wallpaper names follow your selection.
-- **Providers**. Select **NVIDIA NIM** in **Providers → Add provider** to run it through OpenCode. Shazeuscode stores the key as a sensitive provider environment variable.
-- **Appearance**. Preview Scode themes in a sample chat, adjust wallpaper intensity, or add and crop a local JPEG, PNG, or WebP in **Settings → Appearance**. Animated wallpapers respect the device’s reduced-motion setting.
+## Customize the workspace
+
+![Appearance settings showing the theme gallery and built-in wallpaper previews](assets/readme/appearance.webp)
+
+Preview built-in themes in **Settings → Appearance**. Adjust wallpaper intensity for chats or add your own JPEG, PNG, or WebP and set its crop. Animated wallpapers follow the system’s reduced-motion setting.
+
+## Roblox Studio
+
+The Roblox workflow in **Workspace overview** helps you create, polish, or playtest an experience. Open it from the command palette by searching for **Roblox**. Use **Save playable place** to try the included Crystal Circuit example in Studio.
+
+<details>
+<summary>Set up Studio and try Crystal Circuit</summary>
+
+![Crystal Circuit running in Studio, with neon checkpoints and a completed run on the scoreboard](assets/readme/crystal-circuit.jpg)
+
+1. Save the place, open `Crystal Circuit.rbxlx` in Studio, and press **Play**. Charge all four beacons and reach the finish.
+2. Add your game folder as a project. Choose a workflow and review the draft before sending it to your agent. Shazeuscode detects Rojo when the project uses it. You can also select the Studio place or the Rojo files.
+3. For an MCP-capable provider, enable Studio’s MCP server under **Assistant → Manage MCP Servers**. Select **Studio connection settings** in Shazeuscode, save the connection, and verify the active place from a new chat. [Studio MCP setup](https://create.roblox.com/docs/studio/mcp)
+
+**Prepare for sharing** drafts a request for a tested place file, listing copy, and a report on remaining blockers. Publish and set the experience’s visibility in Studio or Creator Dashboard. [Publishing to Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places) · [Rojo workflow](https://create.roblox.com/docs/projects/rojo) · [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)
+
+</details>
 
 ## Develop from source
 
-Use Node.js **26.14.0**. The launchers use the workspace’s pinned **pnpm 12.26.0**.
-
-### Windows
-
-From PowerShell in the repository folder, run the launcher. It uses the pinned Node.js on PATH or from `.t3/toolchain/bin`. If needed, it prepares the matching pnpm locally using npm, then installs the desktop workspace dependencies.
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-dev.ps1
-```
+Clone the repository and use Node.js `26.14.0`. The launchers use the workspace’s pinned pnpm `12.26.0`. Run the command for your system from the repository folder.
 
 ### macOS
 
@@ -60,9 +68,15 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-dev.ps1
 ./start-dev.command
 ```
 
-The launchers use the checkout’s `.t3` folder for development data. Run the same launcher again to see the current desktop session status. Vite reloads renderer edits during development. Restart the desktop process after changes to its main process or preload bridge. [Development guide](docs/operations/00_development.md)
+### Windows
 
-For native mobile clients, use `pnpm exec vp run mobile:install ios` or `pnpm exec vp run mobile:install android` after installing the workspace dependencies. [Mobile development](docs/internals/13_mobile-development.md)
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\start-dev.ps1
+```
+
+The launchers keep development data in the checkout’s `.t3` directory. Run the same launcher again to see the current session status. Vite applies renderer changes while the app is open. Restart the desktop process after editing the main process or preload bridge. [Development guide](docs/operations/00_development.md)
+
+For native mobile development, install the workspace dependencies and run `pnpm exec vp run mobile:install ios` or `pnpm exec vp run mobile:install android`. [Mobile development](docs/internals/13_mobile-development.md)
 
 ## Credits
 
@@ -94,7 +108,7 @@ Scode Earthrise, Kapibara Kaplıcası, and Piksel Tapınağı use ClaudeFolio’
 
 Scode Pixel Den, Piksel Kafe, Ateş Böcekleri, Güneşli Sera, and Mürekkep Dalgası use ClaudeFolio’s original animated SVG drawings with WebP stills rendered from the same art. [Pixel Den](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/pixel-den/hooks/scene.js) · [Pixel Café](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/pixel-cafe/hooks/scene.js) · [Firefly Night](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/firefly-night/hooks/scene.js) · [Sunny Greenhouse](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/sunny-greenhouse/hooks/scene.js) · [Ink Wave](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/ink-wave/hooks/scene.js)
 
-Scode Purplening Light, Şömine, Kuzey Işıkları, Karlı Kitapçı, and Kedi Kafesi use the following ClaudeFolio scenes. Each still comes from the same scene artwork. [Morning Light](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/morning-light/hooks/scene.js) · [Fireside](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/fireside/hooks/scene.js) · [Northern Lights](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/northern-lights/hooks/scene.js) · [Snowy Bookshop](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/snowy-bookshop/hooks/scene.js) · [Cat Café Mocha](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/cat-cafe-mocha/hooks/scene.js)
+Scode Morning Light, Şömine, Kuzey Işıkları, Karlı Kitapçı, and Kedi Kafesi use the following ClaudeFolio scenes. Each still comes from the same scene artwork. [Morning Light](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/morning-light/hooks/scene.js) · [Fireside](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/fireside/hooks/scene.js) · [Northern Lights](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/northern-lights/hooks/scene.js) · [Snowy Bookshop](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/snowy-bookshop/hooks/scene.js) · [Cat Café Mocha](https://github.com/claudefoliothemes/claude-code-themes/blob/acdeaf8d5234a4e9e4709846dc44fe4b13dd77f1/themes/cat-cafe-mocha/hooks/scene.js)
 
 **Pixel art** includes Orman Yolu, Gece Kıyısı, and Dağlarda Gün Batımı, composed from Luis Zuno’s CC0 artwork. The ASCII Sinyal wallpaper also uses Seth Byrd’s CC0 night sky and rooftops. [Forest Background](https://lpc.opengameart.org/content/forest-background) · [Warped Ocean View](https://opengameart.org/content/warped-ocean-view) · [Mountain at Dusk](https://lpc.opengameart.org/content/mountain-at-dusk-background) · [Starry Night](https://lpc.opengameart.org/content/starry-night-background)
 
