@@ -16,15 +16,22 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
     return;
   }
   const targetArch = ["ia32", "x64", "armv7l", "arm64", "universal"][arch];
+  // Universal packaging runs afterPack for each slice and again after merging the app.
+  if (
+    electronPlatformName === "darwin" &&
+    /^mac-universal-(?:x64|arm64)-temp$/.test(path.basename(appOutDir))
+  ) {
+    return;
+  }
+  const nativeBuild =
+    targetArch === process.arch ||
+    (electronPlatformName === "darwin" && targetArch === "universal");
   const runsWithRosetta =
     electronPlatformName === "darwin" &&
     process.platform === "darwin" &&
     process.arch === "arm64" &&
     targetArch === "x64";
-  if (
-    electronPlatformName !== process.platform ||
-    (targetArch !== process.arch && !runsWithRosetta)
-  ) {
+  if (electronPlatformName !== process.platform || (!nativeBuild && !runsWithRosetta)) {
     console.log(
       `[server-compile-cache] Skipping unexecutable target ${electronPlatformName}/${targetArch}`,
     );
