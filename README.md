@@ -9,7 +9,7 @@
   </p>
 </div>
 
-![Shazeuscode workspace showing a project sidebar, an agent conversation, and the message composer](assets/readme/workspace.webp)
+![An example conversation in Shazeuscode with the Scode Northern Lights theme](assets/readme/workspace.webp)
 
 Open a local folder, choose an agent, and start a conversation. Shazeuscode keeps your project threads, terminal, and file changes within reach. The desktop app runs a local server, so you can pair a browser or mobile client and return to the same workspace from another device. [User guide](docs/user/README.md)
 
@@ -34,6 +34,11 @@ Use Codex, Claude Code, OpenCode, or another supported provider. Choose the prov
 Open **Skill Market** in the desktop sidebar to find skills by category or publisher. Install a pinned package for Codex (`~/.agents/skills`) or Claude Code (`~/.claude/skills`). Type `$` in a local chat with that agent to find the skill. [Shazeus skill catalog](https://www.shazeus.com/en/skills)
 
 Use the MCP settings to connect tools that support your workflow. Go to **Settings → General → App language** to change the interface language.
+
+| Workspace overview                                                                                                 | Provider setup                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| [![Recent chats and projects in the workspace overview](assets/readme/projects.webp)](assets/readme/projects.webp) | [![The provider picker with Codex, Claude, OpenCode, and NVIDIA NIM](assets/readme/providers.webp)](assets/readme/providers.webp) |
+| Return to a recent chat or open a project.                                                                         | Add an account or configure an agent on the selected machine.                                                                     |
 
 ## Customize the workspace
 

@@ -103,9 +103,13 @@ try {
   try {
     if (values.fresh) {
       step = "opening first-run setup";
-      await page.waitForURL((url) => url.pathname === "/welcome", {
-        timeout: STEP_TIMEOUT_MS,
-      });
+      await page.waitForURL(
+        (url) => {
+          const route = url.hash.startsWith("#/") ? url.hash.slice(1).split("?")[0] : url.pathname;
+          return route === "/welcome";
+        },
+        { timeout: STEP_TIMEOUT_MS },
+      );
       await page.getByRole("heading", { level: 1 }).first().waitFor({
         timeout: STEP_TIMEOUT_MS,
       });
