@@ -9,7 +9,7 @@
   </p>
 </div>
 
-[![An example conversation in Shazeuscode](assets/readme/workspace.png)](assets/readme/workspace.png)
+[![An example conversation in Shazeuscode with the Scode Lagoon photo theme](assets/readme/workspace-lagoon.png)](assets/readme/workspace-lagoon.png)
 
 Open a local folder, choose an agent, and start a conversation. Shazeuscode keeps your project threads, terminal, and file changes within reach. The desktop app runs a local server, so you can pair a browser or mobile client and return to the same workspace from another device. [User guide](docs/user/README.md)
 
