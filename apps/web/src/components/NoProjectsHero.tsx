@@ -1,7 +1,12 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { Gamepad2Icon, MessageSquareDashedIcon, PlusIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  FolderOpenIcon,
+  Gamepad2Icon,
+  MessageSquareDashedIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { openCommandPalette } from "../commandPaletteBus";
@@ -40,54 +45,61 @@ export function NoProjectsHero() {
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
       <div
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background"
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background bg-linear-to-b from-transparent via-background/70 via-54% to-transparent"
         data-scode-wallpaper="draft"
       >
         {/* The desktop window only moves where CSS opts in, so keep a titlebar strip. */}
         {isElectron ? <WorkspacePageHeader electron data-scode-home-header="" /> : null}
-        <div className="scrollbar-gutter-both flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8">
-          <div className="mx-auto my-auto w-full max-w-xl rounded-2xl border border-border/70 bg-card px-5 py-7 text-card-foreground shadow-sm sm:p-9">
-            <img
-              src="/shazeus-black.svg"
-              alt=""
-              width={36}
-              height={36}
-              className="mb-5 size-9 dark:invert"
-            />
-            <h1 className="font-brand text-2xl font-semibold tracking-tight sm:text-3xl">
-              <T>What should we work on?</T>
-            </h1>
-            <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-              {scratchTargetEnvironmentId === null
-                ? gt`Add a project to start your first thread.`
-                : gt`Add a project, or start without one.`}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Button size="sm-touch" onClick={() => openCommandPalette({ open: "add-project" })}>
-                <PlusIcon />
-                <T>Add project</T>
+        <div className="scrollbar-gutter-both flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-8 sm:px-8">
+          <section className="mx-auto my-auto w-full max-w-xl py-8 text-center text-foreground sm:py-12">
+            <div className="flex flex-col items-center">
+              <img
+                src="/shazeus-black.svg"
+                alt=""
+                width={44}
+                height={44}
+                className="size-11 dark:invert"
+              />
+              <h1 className="mt-5 font-brand text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
+                <T>What are we working on?</T>
+              </h1>
+              <p className="mt-3 text-sm text-pretty text-muted-foreground sm:text-base">
+                <T>Choose a folder or clone a Git repository.</T>
+              </p>
+            </div>
+            <div className="mt-7">
+              <Button size="xl" onClick={() => openCommandPalette({ open: "add-project" })}>
+                <FolderOpenIcon aria-hidden />
+                {gt`Open project`}
+                <ArrowRightIcon aria-hidden className="size-4 opacity-70 rtl:rotate-180" />
               </Button>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+              {scratchTargetEnvironmentId === null ? null : (
+                <Button
+                  size="sm-touch"
+                  variant="ghost"
+                  disabled={startingScratch}
+                  onClick={() => void openScratch()}
+                >
+                  {startingScratch ? (
+                    <Spinner aria-hidden />
+                  ) : (
+                    <MessageSquareDashedIcon aria-hidden />
+                  )}
+                  <T>Chat without a project</T>
+                </Button>
+              )}
               <Button
                 size="sm-touch"
-                variant="outline"
+                variant="ghost"
                 render={<Link to="/workspace" search={{ starter: "roblox" }} />}
               >
                 <Gamepad2Icon aria-hidden />
                 <T>Roblox workflow</T>
               </Button>
-              {scratchTargetEnvironmentId === null ? null : (
-                <Button
-                  size="sm-touch"
-                  variant="outline"
-                  disabled={startingScratch}
-                  onClick={() => void openScratch()}
-                >
-                  {startingScratch ? <Spinner aria-hidden /> : <MessageSquareDashedIcon />}
-                  <T>Start without a project</T>
-                </Button>
-              )}
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </SidebarInset>
